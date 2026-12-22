@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JingHua</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <nav class="sidebar" data-t-label="files">
+        <div class="bar">
+          <div class="tools">
+            <button id="add-folder" class="icon-button" type="button" data-t-label="addFolder" data-t-title="addFolder"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h4.5l1.5 2h7v8.5h-13zM8 7v4.5M5.75 9.25h4.5" /></svg></button>
+            <button id="hide-sidebar" class="icon-button" type="button" data-t-label="hideSidebar" data-t-title="hideSidebar"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" /></svg></button>
+          </div>
+        </div>
+        <div id="tree" class="tree" role="tree" data-t-label="folders"></div>
+        <section id="tags" class="tags" data-t-label="tags" hidden></section>
+        <datalist id="tag-names"></datalist>
+        <footer>
+          <button id="open-settings" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h7M12.5 4.5h2M1.5 11.5h2M7.5 11.5h7M8.5 2.5h4v4h-4zM3.5 9.5h4v4h-4z" /></svg><span data-t="settings"></span></button>
+        </footer>
+      </nav>
+      <button id="show-sidebar" class="icon-button" type="button" hidden data-t-label="showSidebar" data-t-title="showSidebar"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" /></svg></button>
+      <main>
+        <p id="error" class="error" role="alert" hidden></p>
+        <section id="content" class="content"></section>
+      </main>
+      <aside id="rightbar" class="rightbar" data-t-label="tags" hidden>
+        <header class="bar">
+          <h1 data-t="tags"></h1>
+        </header>
+        <section id="tagging" class="tagging"></section>
+        <section id="filter" class="filter"></section>
+      </aside>
+      <aside id="details" class="details" data-t-label="details" hidden></aside>
+    </div>
+    <dialog id="tag-manager" class="dialog tag-manager" aria-labelledby="tag-manager-title">
+      <header class="bar">
+        <h2 id="tag-manager-title" data-t="tagManage"></h2>
+        <button id="close-tag-manager" class="icon-button" type="button" data-t-label="close" data-t-title="close"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>
+      </header>
+      <div class="tag-manager-head">
+        <div class="tag-manager-tools">
+          <input id="tag-search" type="text" autocomplete="off" data-t-label="tagSearch" />
+          <button id="create-tag" type="button" data-t-label="tagCreate" data-t-title="tagCreate"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
+          <button id="create-group" class="secondary" type="button" data-t="groupCreate"></button>
+        </div>
+        <div id="tag-manager-create"></div>
+        <p class="muted tip" data-t="tagManageNote"></p>
+        <p id="tag-manager-error" class="error" role="alert" hidden></p>
+      </div>
+      <div id="tag-manager-list" class="tag-manager-list"></div>
+    </dialog>
+    <dialog id="settings" class="dialog settings" aria-labelledby="settings-title" autofocus>
+      <div class="categories">
+        <header class="bar">
+          <h1 id="settings-title" data-t="settings"></h1>
+        </header>
+        <!-- A category is a tab here and its panel below. -->
+        <div role="tablist" aria-orientation="vertical" aria-labelledby="settings-title">
+          <button id="tab-access" class="category" type="button" role="tab" aria-controls="access" aria-selected="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7h10v7H3zM5 7V5a3 3 0 0 1 6 0v2M8 9.5v2" /></svg><span class="label" data-t="accessTitle"></span></button>
+          <button id="tab-managed" class="category" type="button" role="tab" aria-controls="managed" aria-selected="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h4.5l1.5 2h7v8.5h-13z" /></svg><span class="label" data-t="managedFolders"></span></button>
+          <button id="tab-ai" class="category" type="button" role="tab" aria-controls="ai" aria-selected="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3l1.2 3.3L11 7.5 7.7 8.7 6.5 12 5.3 8.7 2 7.5l3.3-1.2zM12 9.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7zM12.5 1.5v3M11 3h3" /></svg><span class="label" data-t="aiTitle"></span></button>
+        </div>
+      </div>
+      <div class="category-pane">
+        <header class="bar">
+          <h2 id="category-title"></h2>
+          <button id="close-settings" class="icon-button" type="button" data-t-label="close" data-t-title="close"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg></button>
+        </header>
+        <div id="panels" class="panels">
+          <p id="notice" class="summary warn" role="alert" hidden></p>
+          <section id="access" role="tabpanel" aria-labelledby="tab-access">
+            <header class="panel-head">
+              <p class="muted" data-t="accessIntro"></p>
+              <button class="secondary refresh" type="button" data-t="refresh" data-t-title="refreshHint"></button>
+            </header>
+            <p id="summary" class="summary"></p>
+            <section class="modes">
+              <article id="mode-disk" class="mode" hidden>
+                <div class="mode-head">
+                  <strong data-t="diskTitle"></strong>
+                  <span id="disk-status" class="badge"></span>
+                </div>
+                <p class="muted" data-t="diskIntro"></p>
+                <div id="disk-todo" class="mode-todo">
+                  <button id="disk-guide" type="button"></button>
+                  <p class="muted tip" data-t="diskGuideSteps"></p>
+                </div>
+              </article>
+
+              <article id="mode-folders" class="mode">
+                <div class="mode-head">
+                  <strong data-t="foldersTitle"></strong>
+                  <span id="folders-status" class="badge"></span>
+                </div>
+                <p class="muted" data-t="foldersIntro"></p>
+                <div class="mode-todo">
+                  <button class="add" type="button" data-t="addFolders"></button>
+                </div>
+              </article>
+            </section>
+          </section>
+          <section id="managed" role="tabpanel" aria-labelledby="tab-managed" hidden>
+            <header class="panel-head">
+              <p class="muted" data-t="managedIntro"></p>
+              <button class="secondary refresh" type="button" data-t="refresh" data-t-title="refreshHint"></button>
+              <button class="add" type="button" data-t="addFolders"></button>
+            </header>
+            <section id="empty" class="empty" hidden>
+              <p data-t="managedNone"></p>
+              <p class="muted" data-t="managedNoneHint"></p>
+            </section>
+            <ul id="folders" class="folders"></ul>
+          </section>
+          <section id="ai" role="tabpanel" aria-labelledby="tab-ai" hidden></section>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

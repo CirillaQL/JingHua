@@ -1,0 +1,49 @@
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
+}
+
+export function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * closeOnBackdrop closes dialog when the backdrop around it is pressed: its
+ * contents cover it, so a press on the dialog itself is one there.
+ */
+export function closeOnBackdrop(dialog: HTMLDialogElement) {
+  dialog.addEventListener("pointerdown", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+}
+
+// Line icons, drawn in a square of 16.
+const icons = {
+  check: "M3.5 8.5l3 3 6-7",
+  chevron: "M6 3l5 5-5 5",
+  folder: "M1.5 3h4.5l1.5 2h7v8.5h-13z",
+  folders: "M1.5 5h3.7l1.3 1.8h5.5v6.7h-10.5zM4 5v-2.5h3.7l1.3 1.8h5.5v6.7h-2.5",
+  panelRight: "M1.5 2.5h13v11h-13zM10 2.5v11",
+  pencil: "M2.5 13.5l.8-3.2 7.9-7.9 2.4 2.4-7.9 7.9zM9.6 4l2.4 2.4",
+  plus: "M8 3v10M3 8h10",
+  trash: "M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.8 7v4M9.2 7v4",
+  warning: "M8 2l6.5 11.5h-13zM8 6.5v3.5M8 11v1.2",
+};
+
+export function icon(name: keyof typeof icons): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", `icon icon-${name}`);
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", icons[name]);
+  svg.append(path);
+  return svg;
+}

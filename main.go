@@ -1,0 +1,299 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"path/filepath"
+
+	"github.com/CirillaQL/JingHua/internal/ai"
+	"github.com/CirillaQL/JingHua/internal/catalog"
+	"github.com/CirillaQL/JingHua/internal/library"
+	"github.com/CirillaQL/JingHua/internal/thumbnail"
+	"github.com/CirillaQL/JingHua/locales"
+	"github.com/egoist/mygo"
+)
+
+// Library manages the folders the user has granted the app access to.
+// `mygo generate` turns its methods into typed TypeScript functions in
+// src/mygo.ts.
+type Library struct {
+	store   *library.Store
+	catalog *catalog.Catalog
+}
+
+// Folders returns the granted folders, each checked for reading now. It
+// writes nothing to folders already found writable, so it is fit to call
+// often.
+func (l *Library) Folders() []library.Folder {
+	return l.store.List()
+}
+
+// RecheckFolders returns the granted folders, each checked for reading and
+// writing now, which creates and removes an empty file in each.
+func (l *Library) RecheckFolders() []library.Folder {
+	return l.store.Recheck()
+}
+
+// Browse lists the subfolders and images directly in the folder at path,
+// which must be a granted folder or inside one.
+func (l *Library) Browse(path string) (library.Listing, error) {
+	listing, err := l.store.Browse(path)
+	if err != nil {
+		return listing, err
+	}
+	// Images moved here take their tags along. Without the catalog, the
+	// folder still shows; the calls of Tags tell what is wrong.
+	if err := l.catalog.Reconcile(listing.Images); err != nil {
+		log.Print(err)
+	}
+	return listing, nil
+}
+
+// HasNested reports whether any subfolder of the folder at path has an
+// image, at any depth.
+func (l *Library) HasNested(ctx context.Context, path string) (bool, error) {
+	return l.store.HasNested(ctx, path)
+}
+
+// BrowseNested returns the images in the subfolders of the folder at path,
+// at any depth.
+func (l *Library) BrowseNested(ctx context.Context, path string) (library.NestedImages, error) {
+	nested, err := l.store.BrowseNested(ctx, path)
+	if err != nil {
+		return nested, err
+	}
+	// As in Browse.
+	if err := l.catalog.Reconcile(nested.Images); err != nil {
+		log.Print(err)
+	}
+	return nested, nil
+}
+
+// Notice says, for the user, that the saved list of folders could not be
+// read, or is empty. It goes away once a new list is saved.
+func (l *Library) Notice() string {
+	return l.store.Notice()
+}
+
+// pickFolders shows the system's dialog; the tests, which can't use it,
+// replace it (e2e.go).
+var pickFolders = func(ctx context.Context) ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:      mygo.CallerWindow(ctx),
+		Title:       locales.DialogTitle(),
+		Message:     locales.DialogMessage(),
+		ButtonLabel: locales.DialogButton(),
+		Directory:   true,
+		Multiple:    true,
+	})
+}
+
+// AddFolders asks the user to pick folders in the system's dialog, which
+// grants the app access to them, and remembers them. Canceling the dialog
+// changes nothing. It returns the granted folders.
+func (l *Library) AddFolders(ctx context.Context) ([]library.Folder, error) {
+	paths, err := pickFolders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := l.store.Add(paths...); err != nil {
+		return nil, err
+	}
+	return l.store.List(), nil
+}
+
+// RemoveFolder forgets the folder at path; the folder itself is untouched.
+// It returns the granted folders.
+func (l *Library) RemoveFolder(path string) ([]library.Folder, error) {
+	if err := l.store.Remove(path); err != nil {
+		return nil, err
+	}
+	return l.store.List(), nil
+}
+
+// Tags manages the tags of images, kept apart from the images themselves.
+type Tags struct {
+	catalog *catalog.Catalog
+}
+
+// All returns every tag.
+func (t *Tags) All() ([]catalog.Tag, error) {
+	return t.catalog.Tags()
+}
+
+// Create makes a tag that no image has yet, in group, or in none for 0.
+func (t *Tags) Create(name string, group int64) error {
+	return t.catalog.CreateTag(name, group)
+}
+
+// SetGroup puts the tag name in group, or in none for 0.
+func (t *Tags) SetGroup(name string, group int64) error {
+	return t.catalog.SetTagGroup(name, group)
+}
+
+// Groups returns every group of tags.
+func (t *Tags) Groups() ([]catalog.Group, error) {
+	return t.catalog.Groups()
+}
+
+// CreateGroup makes a group without tags.
+func (t *Tags) CreateGroup(name string) (catalog.Group, error) {
+	return t.catalog.CreateGroup(name)
+}
+
+// RenameGroup gives the group id the name.
+func (t *Tags) RenameGroup(id int64, name string) error {
+	return t.catalog.RenameGroup(id, name)
+}
+
+// DeleteGroup deletes the group id. Its tags stay, in no group.
+func (t *Tags) DeleteGroup(id int64) error {
+	return t.catalog.DeleteGroup(id)
+}
+
+// Of returns the tags of the image at path.
+func (t *Tags) Of(path string) ([]string, error) {
+	return t.catalog.ImageTags(path)
+}
+
+// OfImages returns the tags of the images at paths, by path. Those without
+// tags are left out.
+func (t *Tags) OfImages(paths []string) (map[string][]string, error) {
+	return t.catalog.TagsOfImages(paths)
+}
+
+// Add gives the image at path the tag name, and returns its tags.
+func (t *Tags) Add(path, name string) ([]string, error) {
+	return t.catalog.AddTag(path, name)
+}
+
+// AddToImages gives each of the images at paths the tags names.
+func (t *Tags) AddToImages(paths, names []string) (catalog.Tagged, error) {
+	return t.catalog.AddTags(paths, names)
+}
+
+// Remove takes the tag name off the image at path, and returns its tags.
+func (t *Tags) Remove(path, name string) ([]string, error) {
+	return t.catalog.RemoveTag(path, name)
+}
+
+// Rename gives the tag name the name to. Where another tag has that name, it
+// merges the two if merge is set, and only says so otherwise.
+func (t *Tags) Rename(name, to string, merge bool) (catalog.Renamed, error) {
+	return t.catalog.RenameTag(name, to, merge)
+}
+
+// Delete takes the tag name off every image.
+func (t *Tags) Delete(name string) error {
+	return t.catalog.DeleteTag(name)
+}
+
+// Images returns the images that have the tag name.
+func (t *Tags) Images(name string) (catalog.TagImages, error) {
+	return t.catalog.TagImages(name)
+}
+
+// ExportXMP writes the tags of the images at paths to XMP files next to
+// them, for other programs to read. It leaves the images as they are, and
+// the XMP files of other programs.
+func (t *Tags) ExportXMP(paths []string) (catalog.ExportResult, error) {
+	return t.catalog.ExportXMP(paths)
+}
+
+// AI manages the AI providers that are to describe images.
+type AI struct {
+	store *ai.Store
+}
+
+// Providers returns those set up, without their API keys.
+func (a *AI) Providers() (ai.Providers, error) {
+	return a.store.List()
+}
+
+// Save adds a provider, or changes the one with the draft's ID.
+func (a *AI) Save(draft ai.Draft) (ai.Providers, error) {
+	return a.store.Save(draft)
+}
+
+// Use makes the provider id the one in use.
+func (a *AI) Use(id string) (ai.Providers, error) {
+	return a.store.Use(id)
+}
+
+// Delete forgets the provider id and its API key.
+func (a *AI) Delete(id string) (ai.Providers, error) {
+	return a.store.Delete(id)
+}
+
+// Models asks the provider the draft describes for its models, which tests
+// its address and API key.
+func (a *AI) Models(ctx context.Context, draft ai.Draft) ([]string, error) {
+	return a.store.Models(ctx, draft)
+}
+
+// secrets keeps the API keys; the tests, which must leave the user's keychain
+// alone, replace it (e2e.go).
+var secrets ai.Secrets = mygo.Secrets
+
+func main() {
+	dir, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		log.Fatal(err)
+	}
+	store, err := library.Open(filepath.Join(dir, "folders.json"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Opens its file when first used, not here: `mygo generate` runs main.
+	cat := catalog.New(filepath.Join(dir, "catalog.db"), store)
+	mygo.Bind(&Library{store: store, catalog: cat})
+	mygo.Bind(&Tags{catalog: cat})
+	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets)})
+	mygo.Bind(Permissions{})
+	// The page shows images from local-image://localhost/?path=…, and their
+	// thumbnails from local-image://localhost/thumbnail?path=…, and the
+	// system's icons of folders from local-image://localhost/icon?path=…
+	cache, err := mygo.App.Path(mygo.PathCache)
+	if err != nil {
+		log.Fatal(err)
+	}
+	images := http.NewServeMux()
+	images.Handle("/{$}", store)
+	images.Handle("/thumbnail", thumbnail.New(filepath.Join(cache, "thumbnails"), store))
+	images.Handle("/icon", store.Icons(mygo.Shell.FileIcon))
+	if err := mygo.Protocol.Handle("local-image", images); err != nil {
+		log.Fatal(err)
+	}
+
+	mygo.App.WhenReady(func() {
+		opts := mygo.WindowOptions{
+			Title:     "JingHua",
+			Width:     1200,
+			Height:    760,
+			MinWidth:  900,
+			MinHeight: 480,
+			// The panes reach the top edge, under the window controls: the
+			// bars at their top keep clear of them with the
+			// --mygo-titlebar-* variables.
+			TitleBarStyle: mygo.TitleBarHiddenInset,
+			// On macOS. Placed so, the window controls are in the middle of
+			// --mygo-titlebar-height, in line with what the bars hold;
+			// where the system puts them, they are above it.
+			TrafficLightPosition: &mygo.Point{X: 19, Y: 19},
+			// The page's --bg in src/style.css, until it paints.
+			BackgroundColor: "light-dark(#ffffff, #1b1c1f)",
+			// Opens where the user left it last time.
+			StateKey: "main",
+			// The frontend: devUrl during `mygo dev`, frontendDist
+			// embedded by `mygo build` otherwise (see mygo.config.ts).
+			URL: "/",
+		}
+		mygo.NewWindow(opts)
+	})
+	err = mygo.App.Run()
+	cat.Close()
+	if err != nil {
+		log.Fatal(err)
+	}
+}

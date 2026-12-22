@@ -1,0 +1,24 @@
+{
+  "name": "jinghua",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "go tool mygo dev",
+    "dev:ios": "go tool mygo dev -platform ios",
+    "dev:android": "go tool mygo dev -platform android",
+    "build": "go tool mygo build",
+    "generate": "go tool mygo generate",
+    "dev:web": "vite",
+    "build:web": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "go tool mygo i18n check -generated && go test ./... && bun test tests",
+    "test:e2e": "bash tests/e2e.sh"
+  },
+  "dependencies": {
+    "mygo-runtime": "^1.0.0-beta.13"
+  },
+  "devDependencies": {
+    "typescript": "^7",
+    "vite": "^8"
+  }
+}

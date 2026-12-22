@@ -1,0 +1,5 @@
+"NSDesktopFolderUsageDescription" = "JingHua 需要读取你授权的桌面上的图片文件夹。";
+"NSDocumentsFolderUsageDescription" = "JingHua 需要读取你授权的文稿中的图片文件夹。";
+"NSDownloadsFolderUsageDescription" = "JingHua 需要读取你授权的下载中的图片文件夹。";
+"NSRemovableVolumesUsageDescription" = "JingHua 需要读取你授权的移动磁盘上的图片文件夹。";
+"NSNetworkVolumesUsageDescription" = "JingHua 需要读取你授权的网络磁盘上的图片文件夹。";
