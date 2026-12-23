@@ -20,11 +20,11 @@ var client = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
-// Models asks the provider d for its models, which also tells whether its
+// Models asks the provider d, one for purpose, for its models, which also tells whether its
 // address and API key work. It saves nothing.
-func (s *Store) Models(ctx context.Context, d Draft) ([]string, error) {
+func (s *Store) Models(ctx context.Context, purpose string, d Draft) ([]string, error) {
 	s.mu.Lock()
-	all, err := s.load()
+	all, _, err := s.load(purpose)
 	s.mu.Unlock()
 	if err != nil && !errors.As(err, &errCorrupt{}) {
 		return nil, err

@@ -39,6 +39,7 @@ src/
   tagmanager.ts  Tag 管理弹窗：按分组展示，新建、搜索、编辑（名称、分组、颜色）、合并、删除
   colorpicker.ts Tag 的选色：预设、随机，或用选色盘和 RGB 取任意颜色
   ai.ts          设置弹窗：AI 服务商
+  modelpicker.ts AI 服务商的模型：下拉多选，也可输入
   dom.ts         创建元素等小工具
   i18n.ts        页面静态文字的翻译
   locales.ts     词条的类型化函数（mygo generate 生成）

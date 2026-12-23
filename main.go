@@ -207,35 +207,36 @@ func (t *Tags) ExportXMP(paths []string) (catalog.ExportResult, error) {
 	return t.catalog.ExportXMP(paths)
 }
 
-// AI manages the AI providers that are to describe images.
+// AI manages the AI providers, each for a purpose: "describe" or "edit"
+// images.
 type AI struct {
 	store *ai.Store
 }
 
-// Providers returns those set up, without their API keys.
-func (a *AI) Providers() (ai.Providers, error) {
-	return a.store.List()
+// Providers returns those set up for purpose, without their API keys.
+func (a *AI) Providers(purpose string) (ai.Providers, error) {
+	return a.store.List(purpose)
 }
 
 // Save adds a provider, or changes the one with the draft's ID.
-func (a *AI) Save(draft ai.Draft) (ai.Providers, error) {
-	return a.store.Save(draft)
+func (a *AI) Save(purpose string, draft ai.Draft) (ai.Providers, error) {
+	return a.store.Save(purpose, draft)
 }
 
-// Use makes the provider id the one in use.
-func (a *AI) Use(id string) (ai.Providers, error) {
-	return a.store.Use(id)
+// Use makes the provider id the one in use for purpose.
+func (a *AI) Use(purpose, id string) (ai.Providers, error) {
+	return a.store.Use(purpose, id)
 }
 
 // Delete forgets the provider id and its API key.
-func (a *AI) Delete(id string) (ai.Providers, error) {
-	return a.store.Delete(id)
+func (a *AI) Delete(purpose, id string) (ai.Providers, error) {
+	return a.store.Delete(purpose, id)
 }
 
 // Models asks the provider the draft describes for its models, which tests
 // its address and API key.
-func (a *AI) Models(ctx context.Context, draft ai.Draft) ([]string, error) {
-	return a.store.Models(ctx, draft)
+func (a *AI) Models(ctx context.Context, purpose string, draft ai.Draft) ([]string, error) {
+	return a.store.Models(ctx, purpose, draft)
 }
 
 // secrets keeps the API keys; the tests, which must leave the user's keychain

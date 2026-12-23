@@ -1,8 +1,9 @@
-// The settings of the AI providers: which there are, which one is in use, and
-// the form that sets one up. An API key only goes from here to Go, never back.
+// The settings of the AI providers: for each purpose, which there are, which
+// one is in use, and the form that sets one up. An API key only goes from here to Go, never back.
 import { AI, type Draft, type Provider, type Providers } from "./mygo";
-import { el, errorText } from "./dom";
+import { el, errorText, icon } from "./dom";
 import { messages } from "./locales";
+import { modelPicker } from "./modelpicker";
 
 const panel = document.querySelector<HTMLElement>("#ai")!;
 
@@ -14,6 +15,15 @@ const kinds = {
 };
 type Kind = keyof typeof kinds;
 
+// What providers are for. Each has a list of its own, on a tab.
+const purposes = {
+  describe: { name: () => messages.aiDescribe(), intro: () => messages.aiDescribeIntro(), kinds: ["openai", "anthropic", "gemini"] },
+  // Anthropic has no models that make images.
+  edit: { name: () => messages.aiEditImages(), intro: () => messages.aiEditImagesIntro(), kinds: ["openai", "gemini"] },
+} satisfies Record<string, { name: () => string; intro: () => string; kinds: Kind[] }>;
+type Purpose = keyof typeof purposes;
+
+let purpose: Purpose = "describe";
 let known: Providers = { active: "", providers: [] };
 let problem = "";
 // What is being filled in, or the provider asked whether to delete.
@@ -21,10 +31,14 @@ let draft: Draft | undefined;
 let deleting = "";
 let busy = false;
 // What the form tells, and the models to suggest there.
-let status = { text: "", bad: false };
+type Status = { text: string; kind?: "ok" | "bad" };
+let status: Status = { text: "" };
 let models: string[] = [];
+let picker: ReturnType<typeof modelPicker> | undefined;
 // Gives up the test under way.
 let testing: AbortController | undefined;
+// What was being filled in on the tabs that don't show.
+const left = new Map<Purpose, { draft: Draft; models: string[] }>();
 
 export async function init() {
   panel.addEventListener("keydown", (e) => {
@@ -34,12 +48,28 @@ export async function init() {
     leave();
   });
   render();
-  await run(() => AI.providers());
+  await run(() => AI.providers(purpose));
+}
+
+/** show shows the providers for another purpose. What is being filled in is
+ * there again on return. */
+async function show(next: Purpose) {
+  if (busy || next === purpose) return;
+  testing?.abort();
+  if (draft) left.set(purpose, { draft, models });
+  else left.delete(purpose);
+  purpose = next;
+  ({ draft, models } = left.get(next) ?? { draft: undefined, models: [] });
+  deleting = "";
+  status = { text: "" };
+  known = { active: "", providers: [] };
+  await run(() => AI.providers(next));
+  panel.querySelector<HTMLElement>(".purposes [aria-selected=true]")?.focus();
 }
 
 /** redraw shows it again, in the language of the moment. */
 export function redraw() {
-  status = { text: "", bad: false };
+  status = { text: "" };
   render();
 }
 
@@ -63,10 +93,10 @@ async function run(call: () => Promise<Providers>): Promise<boolean> {
 
 function edit(provider?: Provider) {
   draft = provider
-    ? { id: provider.id, kind: provider.kind, name: provider.name, baseURL: provider.baseURL, model: provider.model, key: "" }
-    : { id: "", kind: "openai", name: "", baseURL: kinds.openai.url, model: "", key: "" };
+    ? { id: provider.id, kind: provider.kind, name: provider.name, baseURL: provider.baseURL, models: provider.models, key: "" }
+    : { id: "", kind: "openai", name: "", baseURL: kinds.openai.url, models: [], key: "" };
   deleting = problem = "";
-  status = { text: "", bad: false };
+  status = { text: "" };
   models = [];
   render();
   panel.querySelector<HTMLElement>("form [name=name]")!.focus();
@@ -84,7 +114,7 @@ async function save() {
   const saving = draft!;
   testing?.abort();
   const name = saving.name.trim() || kinds[saving.kind as Kind].short;
-  if (!(await run(() => AI.save({ ...saving, name })))) return;
+  if (!(await run(() => AI.save(purpose, { ...saving, name })))) return;
   if (draft === saving) leave();
 }
 
@@ -92,25 +122,32 @@ async function test() {
   const tested = draft!;
   testing?.abort();
   const now = (testing = new AbortController());
-  const tell = (text: string, bad = false) => {
-    status = { text, bad };
+  const tell = (text: string, kind?: Status["kind"]) => {
+    status = { text, kind };
     showStatus();
   };
   tell(messages.aiTesting());
   try {
-    const got = await AI.models.with({ signal: now.signal })({ ...tested });
+    const got = await AI.models.with({ signal: now.signal })(purpose, { ...tested });
     if (now.signal.aborted || draft !== tested) return;
     models = got;
-    showModels();
-    tell(messages.aiTestOK(got.length));
+    picker?.setAvailable(models);
+    tell(messages.aiTestOK(got.length), "ok");
   } catch (err) {
-    if (!now.signal.aborted && draft === tested) tell(errorText(err), true);
+    if (!now.signal.aborted && draft === tested) tell(errorText(err), "bad");
   } finally {
     if (testing === now) {
       testing = undefined;
       showStatus();
     }
   }
+}
+
+/** untested forgets what a test told, as it was of another server or key. */
+function untested() {
+  testing?.abort();
+  status = { text: "" };
+  showStatus();
 }
 
 // ---- Rendering ----
@@ -130,18 +167,48 @@ function render() {
     p.setAttribute("role", "alert");
     parts.splice(1, 0, p);
   }
-  panel.replaceChildren(...parts);
+  const content = el("div", "purpose");
+  content.id = "ai-purpose";
+  content.setAttribute("role", "tabpanel");
+  content.setAttribute("aria-labelledby", `ai-${purpose}`);
+  content.append(...parts);
+  panel.replaceChildren(tabs(), content);
   if (draft) {
-    showModels();
     showStatus();
   }
+}
+
+/** tabs is what the providers are for, to choose from. */
+function tabs(): HTMLElement {
+  const root = el("div", "purposes");
+  root.setAttribute("role", "tablist");
+  root.ariaLabel = messages.aiPurpose();
+  const all = Object.keys(purposes) as Purpose[];
+  all.forEach((name, i) => {
+    const tab = el("button", "", purposes[name].name());
+    tab.type = "button";
+    tab.id = `ai-${name}`;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "ai-purpose");
+    tab.ariaSelected = String(name === purpose);
+    tab.tabIndex = name === purpose ? 0 : -1;
+    tab.addEventListener("click", () => void show(name));
+    tab.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      void show(all[(i + step + all.length) % all.length]!);
+    });
+    root.append(tab);
+  });
+  return root;
 }
 
 function head(): HTMLElement {
   const root = el("header", "panel-head");
   const add = button(messages.aiAdd(), "", () => edit());
   add.id = "add-provider";
-  root.append(el("p", "muted", messages.aiIntro()), add);
+  root.append(el("p", "muted", purposes[purpose].intro()), add);
   return root;
 }
 
@@ -168,7 +235,7 @@ function row(p: Provider): HTMLElement {
     actions.append(
       button(messages.tagDelete(), "danger", () => {
         deleting = "";
-        void run(() => AI.delete(p.id));
+        void run(() => AI.delete(purpose, p.id));
       }),
       button(messages.cancel(), "secondary", leave),
     );
@@ -183,16 +250,16 @@ function row(p: Provider): HTMLElement {
   radio.checked = p.id === known.active;
   radio.disabled = busy;
   radio.addEventListener("change", async () => {
-    await run(() => AI.use(p.id));
+    await run(() => AI.use(purpose, p.id));
     panel.querySelector<HTMLElement>(".provider :checked")?.focus();
   });
   const info = el("div", "info");
   const name = el("strong", "path", p.name);
   const where = el("span", "muted path", `${kinds[p.kind as Kind]?.short ?? p.kind} · ${p.baseURL}`);
   where.title = p.baseURL;
-  const parts = [p.model || messages.aiModelNone(), p.hasKey ? messages.aiKeyKept() : messages.aiKeyNone()];
+  const parts = [p.models.join(", ") || messages.aiModelNone(), p.hasKey ? messages.aiKeyKept() : messages.aiKeyNone()];
   if (p.id === known.active) parts.unshift(messages.aiInUse());
-  info.append(name, where, el("span", p.model ? "muted path" : "warn path", parts.join(" · ")));
+  info.append(name, where, el("span", p.models.length ? "muted path" : "warn path", parts.join(" · ")));
   choice.append(radio, info);
   const actions = el("div", "actions");
   actions.append(
@@ -217,7 +284,7 @@ function form(d: Draft): HTMLElement {
     l.append(el("span", "", label), control);
     root.append(l);
   };
-  const text = (name: "name" | "baseURL" | "key" | "model", label: string, placeholder = "") => {
+  const text = (name: "name" | "baseURL" | "key", label: string, placeholder = "") => {
     const input = el("input");
     input.name = name;
     input.type = name === "key" ? "password" : "text";
@@ -226,15 +293,18 @@ function form(d: Draft): HTMLElement {
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
-    input.addEventListener("input", () => (d[name] = input.value));
+    input.addEventListener("input", () => {
+      d[name] = input.value;
+      if (name !== "name") untested();
+    });
     field(label, input);
     return input;
   };
 
   const kind = el("select");
   kind.name = "kind";
-  for (const [value, { name }] of Object.entries(kinds)) {
-    const o = el("option", "", name());
+  for (const value of purposes[purpose].kinds) {
+    const o = el("option", "", kinds[value].name());
     o.value = value;
     o.selected = value === d.kind;
     kind.append(o);
@@ -250,13 +320,18 @@ function form(d: Draft): HTMLElement {
     name.placeholder = next.short;
     url.placeholder = next.url;
     models = [];
-    showModels();
+    picker?.setAvailable(models);
+    untested();
   });
   text("key", messages.aiKey(), kept ? messages.aiKeyKeep() : messages.aiKeyHint());
   root.append(el("p", "muted tip", messages.aiKeyNote()));
-  text("model", messages.aiModel(), messages.aiModelHint()).setAttribute("list", "ai-models");
-  const suggestions = el("datalist");
-  suggestions.id = "ai-models";
+  const choice = modelPicker(d.models, (names) => (d.models = names));
+  choice.setAvailable(models);
+  picker = choice;
+  // No label, as a press on it would go to a button in there.
+  const row = el("div", "field");
+  row.append(el("span", "", messages.aiModel()), choice.root);
+  root.append(row);
 
   const told = el("p", "status");
   told.setAttribute("role", "status");
@@ -265,9 +340,10 @@ function form(d: Draft): HTMLElement {
   submit.disabled = busy;
   const check = button(messages.aiTest(), "secondary test", () => void test());
   actions.append(check, submit, button(messages.cancel(), "secondary", leave));
-  root.append(suggestions, told, actions);
+  root.append(told, actions);
   root.addEventListener("submit", (e) => {
     e.preventDefault();
+    choice.commit(); // a name typed counts, without Return too
     void save();
   });
   return root;
@@ -276,17 +352,8 @@ function form(d: Draft): HTMLElement {
 function showStatus() {
   const told = panel.querySelector(".ai-form .status");
   if (!told) return;
-  told.textContent = status.text;
-  told.classList.toggle("bad", status.bad);
+  told.replaceChildren(...(status.kind === "ok" ? [icon("check")] : []), status.text);
+  told.classList.toggle("ok", status.kind === "ok");
+  told.classList.toggle("bad", status.kind === "bad");
   panel.querySelector<HTMLButtonElement>(".ai-form .test")!.disabled = busy || !!testing;
-}
-
-function showModels() {
-  panel.querySelector("#ai-models")?.replaceChildren(
-    ...models.map((name) => {
-      const o = el("option");
-      o.value = name;
-      return o;
-    }),
-  );
 }

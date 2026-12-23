@@ -82,7 +82,7 @@ check "the three panes stand side by side" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.right <= b.left && b.right <= c.left })()"
 check "the panes fill the window, with nothing between them" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.left === 0 && a.right === b.left && b.right === c.left && c.right === innerWidth && [a, b, c].every(r => r.top === 0 && r.bottom === innerHeight) })()"
-flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select), .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
+flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
 check "only what should be is round, and nothing casts a shadow" "$flat"
 round="[...document.querySelectorAll('button, .row')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "buttons and rows are round" "$round"
@@ -571,8 +571,15 @@ providers="[...document.querySelectorAll('.provider')].map(p => p.querySelector(
 # fill <field> <value>. ai_press <button> [provider]
 fill() { run "const f = document.querySelector('.ai-form [name=$1]'); f.value = '$2'; f.dispatchEvent(new Event(f.tagName === 'SELECT' ? 'change' : 'input', {bubbles: true}))"; }
 ai_press() { run "[...document.querySelectorAll('#ai button')].filter(b => !'${2:-}' || b.closest('.provider')?.textContent.includes('${2:-}')).find(b => b.textContent === '$1').click()"; }
+model="document.querySelector('.ai-form [name=model]')"
+chosen="[...document.querySelectorAll('.model-chip .label')].map(l => l.textContent).join()"
+listed="[...document.querySelectorAll('.model-option')].map(o => o.textContent + (o.ariaSelected === 'true' ? '*' : '')).join()"
+click_model() { run "[...document.querySelectorAll('.model-option')].find(o => o.dataset.model === '$1').click()"; }
+press_key() { run "$model.dispatchEvent(new KeyboardEvent('keydown', {key: '$1', bubbles: true, cancelable: true}))"; }
 run "document.querySelector('#tab-ai').click()"
 check "the settings have the AI providers, none at first" "document.querySelector('#category-title').textContent === 'AI Provider' && $ai.offsetHeight > 0 && !!$ai.querySelector('.empty') && $flat"
+purposes="[...document.querySelectorAll('.purposes [role=tab]')].map(t => t.textContent + (t.ariaSelected === 'true' ? '*' : '')).join()"
+check "a bar at the top tells what they are for" "$purposes === '图像反推*,图像编辑' && $ai.textContent.includes('用于图像反推') && document.querySelector('.purposes').getBoundingClientRect().bottom <= document.querySelector('.purpose').getBoundingClientRect().top"
 shot ai-none
 ai_press 添加服务商
 check "adding one shows a form, with the usual address" "document.querySelector('.ai-form [name=baseURL]').value === 'https://api.openai.com/v1' && document.querySelector('.ai-form [name=key]').type === 'password' && document.activeElement.name === 'name' && $flat"
@@ -584,15 +591,54 @@ check "but one typed stays" "document.querySelector('.ai-form [name=baseURL]').v
 fill name Mine
 fill key wrong
 ai_press 测试连接
-check "a wrong key is told" "$told.matches('.bad') && $told.textContent.includes('401')"
+check "a wrong key is told, without a check mark" "$told.matches('.bad') && !$told.querySelector('.icon') && $told.textContent.includes('401')"
 fill key sk-e2e
 ai_press 测试连接
-check "a test finds the models" "$told.textContent === '连接成功，可用模型 2 个。' && [...document.querySelectorAll('#ai-models option')].map(o => o.value).join() === 'vision-a,vision-b' && !$told.matches('.bad')"
-fill model vision-a
+check "a test that connects shows a green check mark" "$told.textContent === '连接成功，可用模型 2 个。' && $told.matches('.ok') && !!$told.querySelector('.icon-check') && getComputedStyle($told.querySelector('.icon')).color === (() => { const p = document.createElement('i'); p.style.color = 'var(--ok)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c })()"
+shot ai-tested
+check "the list of models is closed" "document.querySelector('.model-list').offsetHeight === 0 && $listed === 'vision-a,vision-b'"
+run "document.querySelector('.model-toggle').click()"
+check "and opens below the field" "document.querySelector('.model-list').getBoundingClientRect().top >= document.querySelector('.model-field').getBoundingClientRect().bottom && $model.ariaExpanded === 'true' && $flat"
+click_model vision-b
+click_model vision-a
+check "several can be selected, and it stays open" "$chosen === 'vision-b,vision-a' && $listed === 'vision-a*,vision-b*' && document.querySelector('.model-list').offsetHeight > 0"
+shot ai-models
+click_model vision-b
+check "and taken off again" "$chosen === 'vision-a' && $listed === 'vision-a*,vision-b'"
+fill model B
+check "typing filters the list" "$listed.startsWith('vision-b,') || $listed === 'vision-b,添加“B”'"
+fill model own-model
+check "one not listed can be added" "$listed === '添加“own-model”'"
+press_key Enter
+check "with return, which does not save yet" "$chosen === 'vision-a,own-model' && $model.value === '' && !!document.querySelector('.ai-form')"
+press_key ArrowDown
+press_key ArrowDown
+check "the arrow keys go through the list" "document.querySelectorAll('.model-option.active').length === 1"
+press_key Escape
+check "escape closes the list, not the form" "document.querySelector('.model-list').offsetHeight === 0 && !!document.querySelector('.ai-form')"
+press_key Backspace
+check "backspace takes the last one off" "$chosen === 'vision-a'"
+fill model vision-b
 shot ai-form
 run "document.querySelector('.ai-form').requestSubmit()"
-check "it is saved, and in use" "$providers === 'Mine*' && document.querySelector('.provider').textContent.includes('vision-a') && document.querySelector('.provider').textContent.includes('已保存 API Key')"
+check "it is saved, and in use, also with the model typed last" "$providers === 'Mine*' && document.querySelector('.provider').textContent.includes('vision-a, vision-b') && document.querySelector('.provider').textContent.includes('已保存 API Key')"
 grep -q '"name": "Mine"' "$JINGHUA_DATA/ai.json" && ! grep -rq 'sk-e2e' "$JINGHUA_DATA" && echo "ok    its key is in no file" || { echo "FAIL  its key is in no file"; failed=1; }
+run "document.querySelector('#ai-edit').click()"
+check "those to edit images are others, none at first" "$purposes === '图像反推,图像编辑*' && $ai.textContent.includes('用于图像编辑') && !!$ai.querySelector('.empty') && $providers === '' && $flat"
+shot ai-edit
+ai_press 添加服务商
+check "of the kinds that can" "[...document.querySelectorAll('.ai-form [name=kind] option')].map(o => o.value).join() === 'openai,gemini'"
+fill name Painter
+fill model painter-1
+press_key Enter
+run "document.querySelector('#ai-describe').click()"
+check "the first ones are there still" "$purposes === '图像反推*,图像编辑' && $providers === 'Mine*'"
+run "document.querySelector('#ai-describe').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true, cancelable: true}))"
+check "what was being filled in is there on return" "$purposes === '图像反推,图像编辑*' && document.querySelector('.ai-form [name=name]').value === 'Painter' && $chosen === 'painter-1' && document.activeElement.id === 'ai-edit'"
+run "document.querySelector('.ai-form').requestSubmit()"
+check "one is saved there" "$providers === 'Painter*' && $ai.textContent.includes('painter-1')"
+run "document.querySelector('#ai-describe').click()"
+check "and only there" "$providers === 'Mine*'"
 ai_press 添加服务商
 fill baseURL nonsense
 run "document.querySelector('.ai-form').requestSubmit()"
@@ -605,10 +651,11 @@ shot ai
 run "document.querySelectorAll('.provider input')[1].click()"
 check "another can be used" "$providers === 'Mine,Local*'"
 ai_press 编辑 Mine
-check "an edit never shows the key" "document.querySelector('.ai-form [name=key]').value === '' && document.querySelector('.ai-form [name=key]').placeholder.includes('已保存') && document.querySelector('.ai-form [name=model]').value === 'vision-a'"
+check "an edit never shows the key" "document.querySelector('.ai-form [name=key]').value === '' && document.querySelector('.ai-form [name=key]').placeholder.includes('已保存') && $chosen === 'vision-a,vision-b'"
 ai_press 测试连接
 check "but can test with it" "$told.textContent.startsWith('连接成功')"
 fill baseURL http://localhost:1/v1
+check "the check mark goes as the address changes" "$told.textContent === '' && !$told.querySelector('.icon')"
 ai_press 测试连接
 check "though not at another server" "$told.textContent === '服务器已更换，请重新输入 API Key'"
 run "document.querySelector('.ai-form [name=name]').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))"

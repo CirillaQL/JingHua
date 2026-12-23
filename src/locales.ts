@@ -632,9 +632,25 @@ export interface Messages {
    */
   aiTitle(): string;
   /**
+   * `Purpose`
+   */
+  aiPurpose(): string;
+  /**
+   * `Describe Images`
+   */
+  aiDescribe(): string;
+  /**
+   * `Edit Images`
+   */
+  aiEditImages(): string;
+  /**
    * `AI providers that will describe your images. The one selected is in use.`
    */
-  aiIntro(): string;
+  aiDescribeIntro(): string;
+  /**
+   * `AI providers that will edit your images. The one selected is in use.`
+   */
+  aiEditImagesIntro(): string;
   /**
    * `Add Provider`
    */
@@ -712,13 +728,25 @@ export interface Messages {
    */
   aiKeyNone(): string;
   /**
-   * `Model`
+   * `Models`
    */
   aiModel(): string;
   /**
-   * `Type one, or test the connection to pick from a list`
+   * `Type a name, or pick from the list`
    */
   aiModelHint(): string;
+  /**
+   * `Test the connection to list the models, or type a name and press Return.`
+   */
+  aiModelsEmpty(): string;
+  /**
+   * `Add “{name}”`
+   */
+  aiModelAdd(name: string): string;
+  /**
+   * `Models`
+   */
+  aiModelList(): string;
   /**
    * `No model chosen`
    */
@@ -952,7 +980,11 @@ const catalog = createCatalog<Messages>({
     "errTagGone": [],
     "errTagInvalid": [],
     "aiTitle": [],
-    "aiIntro": [],
+    "aiPurpose": [],
+    "aiDescribe": [],
+    "aiEditImages": [],
+    "aiDescribeIntro": [],
+    "aiEditImagesIntro": [],
     "aiAdd": [],
     "aiEdit": [],
     "aiEditTitle": [],
@@ -974,6 +1006,9 @@ const catalog = createCatalog<Messages>({
     "aiKeyNone": [],
     "aiModel": [],
     "aiModelHint": [],
+    "aiModelsEmpty": [],
+    "aiModelAdd": ["name"],
+    "aiModelList": [],
     "aiModelNone": [],
     "aiTest": [],
     "aiTesting": [],
@@ -1149,7 +1184,11 @@ const catalog = createCatalog<Messages>({
       "errTagGone": "This tag no longer exists",
       "errTagInvalid": "The name has invalid characters",
       "aiTitle": "AI Provider",
-      "aiIntro": "AI providers that will describe your images. The one selected is in use.",
+      "aiPurpose": "Purpose",
+      "aiDescribe": "Describe Images",
+      "aiEditImages": "Edit Images",
+      "aiDescribeIntro": "AI providers that will describe your images. The one selected is in use.",
+      "aiEditImagesIntro": "AI providers that will edit your images. The one selected is in use.",
       "aiAdd": "Add Provider",
       "aiEdit": "Edit",
       "aiEditTitle": "Edit Provider",
@@ -1169,8 +1208,11 @@ const catalog = createCatalog<Messages>({
       "aiKeyNote": "API keys are kept in the system’s keychain, not in the settings file.",
       "aiKeyKept": "API key saved",
       "aiKeyNone": "No API key",
-      "aiModel": "Model",
-      "aiModelHint": "Type one, or test the connection to pick from a list",
+      "aiModel": "Models",
+      "aiModelHint": "Type a name, or pick from the list",
+      "aiModelsEmpty": "Test the connection to list the models, or type a name and press Return.",
+      "aiModelAdd": "Add “{name}”",
+      "aiModelList": "Models",
       "aiModelNone": "No model chosen",
       "aiTest": "Test Connection",
       "aiTesting": "Connecting…",
@@ -1345,7 +1387,11 @@ const catalog = createCatalog<Messages>({
       "errTagGone": "这个 Tag 已不存在",
       "errTagInvalid": "名称含有无效字符",
       "aiTitle": "AI Provider",
-      "aiIntro": "配置用于图片反推的 AI 服务商。选中的一个为当前使用。",
+      "aiPurpose": "用途",
+      "aiDescribe": "图像反推",
+      "aiEditImages": "图像编辑",
+      "aiDescribeIntro": "配置用于图像反推的 AI 服务商。选中的一个为当前使用。",
+      "aiEditImagesIntro": "配置用于图像编辑的 AI 服务商。选中的一个为当前使用。",
       "aiAdd": "添加服务商",
       "aiEdit": "编辑",
       "aiEditTitle": "编辑服务商",
@@ -1366,7 +1412,10 @@ const catalog = createCatalog<Messages>({
       "aiKeyKept": "已保存 API Key",
       "aiKeyNone": "无 API Key",
       "aiModel": "模型",
-      "aiModelHint": "测试连接后可从列表选择，也可直接填写",
+      "aiModelHint": "输入名称或从列表选择，可多选",
+      "aiModelsEmpty": "点击“测试连接”获取模型列表，或输入名称后按回车。",
+      "aiModelAdd": "添加“{name}”",
+      "aiModelList": "模型列表",
       "aiModelNone": "未选择模型",
       "aiTest": "测试连接",
       "aiTesting": "正在连接…",

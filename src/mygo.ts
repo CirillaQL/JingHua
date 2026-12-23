@@ -27,7 +27,7 @@ export interface Draft {
   kind: string;
   name: string;
   baseURL: string;
-  model: string;
+  models: string[];
   /** Key is empty to keep the one there is, if any. */
   key: string;
 }
@@ -111,13 +111,13 @@ export interface Provider {
    * https://api.openai.com/v1.
    */
   baseURL: string;
-  /** Model may be empty: not chosen yet. */
-  model: string;
+  /** Models are those to use, in the order chosen. There may be none yet. */
+  models: string[];
   /** HasKey tells that an API key is kept. Local servers may need none. */
   hasKey: boolean;
 }
 
-/** Providers are those set up. */
+/** Providers are those set up for a purpose. */
 export interface Providers {
   /** Active is the ID of the one in use; empty only when there is none. */
   active: string;
@@ -273,21 +273,24 @@ export const Tags = {
   setGroup: bind<[string, number], void>("Tags.SetGroup", (name: string, group: number) => [name, group]),
 } as const;
 
-/** AI manages the AI providers that are to describe images. */
+/**
+ * AI manages the AI providers, each for a purpose: "describe" or "edit"
+ * images.
+ */
 export const AI = {
   /** Delete forgets the provider id and its API key. */
-  delete: bind<[string], Providers>("AI.Delete", (id: string) => [id]),
+  delete: bind<[string, string], Providers>("AI.Delete", (purpose: string, id: string) => [purpose, id]),
   /**
    * Models asks the provider the draft describes for its models, which tests
    * its address and API key.
    */
-  models: bind<[Draft], string[]>("AI.Models", (draft: Draft) => [draft]),
-  /** Providers returns those set up, without their API keys. */
-  providers: bind<[], Providers>("AI.Providers", () => []),
+  models: bind<[string, Draft], string[]>("AI.Models", (purpose: string, draft: Draft) => [purpose, draft]),
+  /** Providers returns those set up for purpose, without their API keys. */
+  providers: bind<[string], Providers>("AI.Providers", (purpose: string) => [purpose]),
   /** Save adds a provider, or changes the one with the draft's ID. */
-  save: bind<[Draft], Providers>("AI.Save", (draft: Draft) => [draft]),
-  /** Use makes the provider id the one in use. */
-  use: bind<[string], Providers>("AI.Use", (id: string) => [id]),
+  save: bind<[string, Draft], Providers>("AI.Save", (purpose: string, draft: Draft) => [purpose, draft]),
+  /** Use makes the provider id the one in use for purpose. */
+  use: bind<[string, string], Providers>("AI.Use", (purpose: string, id: string) => [purpose, id]),
 } as const;
 
 /**

@@ -1911,16 +1911,64 @@ func (msgs Messages) AiTitle() string {
 	return Catalog.Format(msgs.locale, "aiTitle", nil)
 }
 
-// AiIntro says "AI providers that will describe your images. The one selected is in use."
+// AiPurpose says "Purpose"
 // in the language the app shows.
-func AiIntro() string {
-	return i18n.Say(func(l string) string { return In(l).AiIntro() })
+func AiPurpose() string {
+	return i18n.Say(func(l string) string { return In(l).AiPurpose() })
 }
 
-// AiIntro says "AI providers that will describe your images. The one selected is in use."
+// AiPurpose says "Purpose"
 // in the language of msgs.
-func (msgs Messages) AiIntro() string {
-	return Catalog.Format(msgs.locale, "aiIntro", nil)
+func (msgs Messages) AiPurpose() string {
+	return Catalog.Format(msgs.locale, "aiPurpose", nil)
+}
+
+// AiDescribe says "Describe Images"
+// in the language the app shows.
+func AiDescribe() string {
+	return i18n.Say(func(l string) string { return In(l).AiDescribe() })
+}
+
+// AiDescribe says "Describe Images"
+// in the language of msgs.
+func (msgs Messages) AiDescribe() string {
+	return Catalog.Format(msgs.locale, "aiDescribe", nil)
+}
+
+// AiEditImages says "Edit Images"
+// in the language the app shows.
+func AiEditImages() string {
+	return i18n.Say(func(l string) string { return In(l).AiEditImages() })
+}
+
+// AiEditImages says "Edit Images"
+// in the language of msgs.
+func (msgs Messages) AiEditImages() string {
+	return Catalog.Format(msgs.locale, "aiEditImages", nil)
+}
+
+// AiDescribeIntro says "AI providers that will describe your images. The one selected is in use."
+// in the language the app shows.
+func AiDescribeIntro() string {
+	return i18n.Say(func(l string) string { return In(l).AiDescribeIntro() })
+}
+
+// AiDescribeIntro says "AI providers that will describe your images. The one selected is in use."
+// in the language of msgs.
+func (msgs Messages) AiDescribeIntro() string {
+	return Catalog.Format(msgs.locale, "aiDescribeIntro", nil)
+}
+
+// AiEditImagesIntro says "AI providers that will edit your images. The one selected is in use."
+// in the language the app shows.
+func AiEditImagesIntro() string {
+	return i18n.Say(func(l string) string { return In(l).AiEditImagesIntro() })
+}
+
+// AiEditImagesIntro says "AI providers that will edit your images. The one selected is in use."
+// in the language of msgs.
+func (msgs Messages) AiEditImagesIntro() string {
+	return Catalog.Format(msgs.locale, "aiEditImagesIntro", nil)
 }
 
 // AiAdd says "Add Provider"
@@ -2151,28 +2199,64 @@ func (msgs Messages) AiKeyNone() string {
 	return Catalog.Format(msgs.locale, "aiKeyNone", nil)
 }
 
-// AiModel says "Model"
+// AiModel says "Models"
 // in the language the app shows.
 func AiModel() string {
 	return i18n.Say(func(l string) string { return In(l).AiModel() })
 }
 
-// AiModel says "Model"
+// AiModel says "Models"
 // in the language of msgs.
 func (msgs Messages) AiModel() string {
 	return Catalog.Format(msgs.locale, "aiModel", nil)
 }
 
-// AiModelHint says "Type one, or test the connection to pick from a list"
+// AiModelHint says "Type a name, or pick from the list"
 // in the language the app shows.
 func AiModelHint() string {
 	return i18n.Say(func(l string) string { return In(l).AiModelHint() })
 }
 
-// AiModelHint says "Type one, or test the connection to pick from a list"
+// AiModelHint says "Type a name, or pick from the list"
 // in the language of msgs.
 func (msgs Messages) AiModelHint() string {
 	return Catalog.Format(msgs.locale, "aiModelHint", nil)
+}
+
+// AiModelsEmpty says "Test the connection to list the models, or type a name and press Return."
+// in the language the app shows.
+func AiModelsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).AiModelsEmpty() })
+}
+
+// AiModelsEmpty says "Test the connection to list the models, or type a name and press Return."
+// in the language of msgs.
+func (msgs Messages) AiModelsEmpty() string {
+	return Catalog.Format(msgs.locale, "aiModelsEmpty", nil)
+}
+
+// AiModelAdd says "Add “{name}”"
+// in the language the app shows.
+func AiModelAdd(name string) string {
+	return i18n.Say(func(l string) string { return In(l).AiModelAdd(name) })
+}
+
+// AiModelAdd says "Add “{name}”"
+// in the language of msgs.
+func (msgs Messages) AiModelAdd(name string) string {
+	return Catalog.Format(msgs.locale, "aiModelAdd", map[string]any{"name": name})
+}
+
+// AiModelList says "Models"
+// in the language the app shows.
+func AiModelList() string {
+	return i18n.Say(func(l string) string { return In(l).AiModelList() })
+}
+
+// AiModelList says "Models"
+// in the language of msgs.
+func (msgs Messages) AiModelList() string {
+	return Catalog.Format(msgs.locale, "aiModelList", nil)
 }
 
 // AiModelNone says "No model chosen"
