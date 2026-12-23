@@ -82,7 +82,7 @@ check "the three panes stand side by side" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.right <= b.left && b.right <= c.left })()"
 check "the panes fill the window, with nothing between them" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.left === 0 && a.right === b.left && b.right === c.left && c.right === innerWidth && [a, b, c].every(r => r.top === 0 && r.bottom === innerHeight) })()"
-flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .chip, .tag-editor input, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select), .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && !s.backgroundImage.includes('gradient') })"
+flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select), .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
 check "only what should be is round, and nothing casts a shadow" "$flat"
 round="[...document.querySelectorAll('button, .row')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "buttons and rows are round" "$round"
@@ -104,19 +104,50 @@ check "a folder without subfolders has nothing to open" "!document.querySelector
 open_image '图片 #1' IMG_1.png
 check "the tree marks the image's folder" "document.querySelector('.row[aria-selected=true] .label').textContent === '图片 #1'"
 check "an image starts without tags" "document.querySelector('.chips').textContent === '还没有 Tag' && document.querySelector('#tags').hidden"
-run "document.querySelector('.tag-editor input').value = 'cat，蓝色'; document.querySelector('.tag-editor form').requestSubmit()"
+# The tags to add to an image, as to those selected in a list.
+own="[...document.querySelectorAll('.chip .label')].map(l => l.textContent).join()"
+own_picked="[...document.querySelectorAll('#details .picked .label')].map(l => l.textContent).join()"
+own_choices="[...document.querySelectorAll('#details .choices .label')].map(l => l.textContent).join()"
+# create_tags <names>: with the + in an image's details.
+create_tags() {
+  run "document.querySelector('#details .choices').previousElementSibling.querySelector('.icon-button').click(); const f = document.querySelector('#tag-manager-create form'); f.querySelector('input').value = '$1'; f.requestSubmit()"
+  check "$1 can be created in an image's details" "document.querySelector('#tag-manager').open && !document.querySelector('#tag-manager form')"
+  run "document.querySelector('#tag-manager').close()"
+}
+pick_own() { check "$1 is there to pick" "(() => { const c = [...document.querySelectorAll('#details .choices .tag-chip')].find(c => c.title === '$1'); c?.click(); return !!c })()"; }
+add_own() { run "document.querySelector('#details .picked').previousElementSibling.querySelector('button').click()"; }
+toggle="document.querySelector('#details .disclosure-toggle')"
+check "what adds tags is hidden at first" "$toggle.textContent === '添加 Tag' && $toggle.ariaExpanded === 'false' && document.querySelector('#details .choices').offsetHeight === 0"
+shot image-collapsed
+run "$toggle.click()"
+check "its heading shows it" "$toggle.ariaExpanded === 'true' && document.querySelector('#details .choices').offsetHeight > 0"
+run "$toggle.click()"
+check "and hides it again" "$toggle.ariaExpanded === 'false' && document.querySelector('#details .choices').offsetHeight === 0"
+run "$toggle.click()"
+check "nothing is there to add at first" "$own_picked === '' && document.querySelector('#details .choices').textContent === '还没有 Tag，点击“+”新建。' && !document.querySelector('#details input')"
+create_tags 'cat，蓝色'
+check "tags created are there to pick, not added" "$own_choices === '蓝色,cat' && $own === ''"
+pick_own cat
+pick_own 蓝色
+check "those picked are not added yet" "$own_picked === 'cat,蓝色' && $own_choices === '' && $own === ''"
+add_own
 check "tags are added, several at once" \
-  "document.querySelectorAll('.chip').length === 2 && document.querySelectorAll('.tag-row').length === 2 && document.querySelector('.tag-editor input').value === ''"
-check "tags and their input are round" \
-  "[...document.querySelectorAll('.chip, .tag-editor input')].every(e => getComputedStyle(e).borderRadius === '6px')"
+  "document.querySelectorAll('.chip').length === 2 && document.querySelectorAll('#tags .tag-chip').length === 2 && $own_picked === '' && $own_choices === '' && document.querySelector('.tag-editor .disclosure .status').textContent === '已给 1 张图片添加 Tag。'"
+check "tags and their boxes are round" \
+  "[...document.querySelectorAll('.chip, #details .tag-box')].every(e => getComputedStyle(e).borderRadius === '6px')"
+check "tags have colors, each its own wherever it shows" \
+  "(() => { const of = s => [...document.querySelectorAll(s)].map(e => { const c = getComputedStyle(e); return c.backgroundColor + c.color }), chips = of('.chip'), rows = of('#tags .tag-chip'); return chips.length === 2 && chips[0] !== chips[1] && chips.join() === rows.join() && !chips[0].startsWith('rgba(0, 0, 0, 0)') })()"
+check "the sidebar has them one after the other, each with its number after the name" \
+  "(() => { const [a, b] = [...document.querySelectorAll('#tags .tag-chip')], [r, t] = [a, b].map(e => e.getBoundingClientRect()); return r.top === t.top && t.left > r.right && a.textContent === '蓝色1' && a.querySelector('.count').getBoundingClientRect().left > a.querySelector('.label').getBoundingClientRect().right })()"
+check "the button that exports is hidden for now" "document.querySelector('.details .export').offsetHeight === 0"
 run "document.querySelector('.details .export').click()"
-check "an image's tags are exported" "document.querySelector('.details > .status').textContent === '已导出 1 个 XMP 文件。'"
+check "exporting an image's tags works still" "document.querySelector('.details > .status').textContent === '已导出 1 个 XMP 文件。'"
 grep -q '<rdf:li>蓝色</rdf:li>' "$pics/IMG_1.png.xmp" && echo "ok    the XMP file has the tag" || { echo "FAIL  the XMP file has the tag"; failed=1; }
 shot tags
 mv "$pics/IMG_1.png" "$pics/sub/moved.png"
 click_row sub
 check "the folder the image moved to shows it" "$names.includes('moved.png') && $labels === '图片 #1,empty,sub'"
-run "[...document.querySelectorAll('.tag-row')].find(r => r.title === 'cat').click()"
+run "[...document.querySelectorAll('#tags .tag-chip')].find(r => r.title === 'cat').click()"
 check "a tag shows its images, also one that moved" \
   "$hidden && document.querySelector('.content h1').textContent === 'Tag：cat' && [...document.querySelectorAll('.tile .name')].map(n => n.textContent).join() === 'moved.png'"
 if [ -n "${KEEP:-}" ]; then
@@ -124,11 +155,12 @@ if [ -n "${KEEP:-}" ]; then
   shot tag
   run "document.querySelector('.tile').removeAttribute('style')"
 fi
-check "images in a list and tags are round" "$round && !!document.querySelector('.tile') && !!document.querySelector('.tag-row')"
+check "images in a list and tags are round" "$round && !!document.querySelector('.tile') && !!document.querySelector('#tags .tag-chip')"
 run "document.querySelector('.tile').click()"
 check "an image opened from a tag has its tags" "document.querySelectorAll('.chip').length === 2"
 run "document.querySelector('.chip button').click()"
-check "a tag is removed" "document.querySelectorAll('.chip').length === 1 && document.querySelectorAll('.tag-row').length === 1"
+check "a tag is removed" "document.querySelectorAll('.chip').length === 1 && document.querySelectorAll('#tags .tag-chip').length === 1"
+check "and is there to pick again" "$own === 'cat' && $own_choices === '蓝色' && $own_picked === ''"
 run "document.querySelector('#back').click()"
 check "back leads to the tag" "document.querySelector('.content h1').textContent.startsWith('Tag：')"
 mv "$pics/sub/moved.png" "$pics/IMG_1.png"
@@ -139,7 +171,7 @@ check "a broken image says so" "!!document.querySelector('.stage .bad')"
 click_row sub
 check "a subfolder opens and hides the details" \
   "$hidden && document.querySelectorAll('.tile').length === 1 && $names === 'a&b.png'"
-check "the tag is not marked while a folder shows" "!document.querySelector('.tag-row[aria-pressed=true]')"
+check "the tag is not marked while a folder shows" "!document.querySelector('#tags .tag-chip[aria-pressed=true]')"
 run "document.querySelector('.tile').click()"
 check "a click in the list opens the image and keeps its folder marked" \
   "document.querySelector('.stage img')?.naturalWidth === 1024 && document.querySelector('.row[aria-selected=true]').title.endsWith('/sub')"
@@ -153,7 +185,7 @@ check "an empty folder says so" "document.querySelector('.content .message').tex
 # The dialog of tags. Now: IMG_1.png has cat.
 manager="document.querySelector('#tag-manager')"
 managed="[...document.querySelectorAll('.tag-group')].map(g => g.dataset.group + ':' + [...g.querySelectorAll('.tag-chip .label')].map(l => l.textContent).join()).join(' ')"
-in_sidebar="[...document.querySelectorAll('.tag-row')].map(r => r.title + r.querySelector('.count').textContent).join()"
+in_sidebar="[...document.querySelectorAll('#tags .tag-chip')].map(r => r.title + r.querySelector('.count').textContent).join()"
 heading="document.querySelector('.content h1').textContent"
 # edit <tag>: presses it. press <button>: one of what is being done, by its text or title.
 edit() { run "[...document.querySelectorAll('#tag-manager .tag-chip')].find(c => c.dataset.tag === '$1').click()"; }
@@ -163,11 +195,25 @@ type_in() { run "const f = document.querySelector('#tag-manager form'); f.queryS
 find_tag() { run "document.querySelector('#tag-search').value = '$1'; document.querySelector('#tag-search').dispatchEvent(new Event('input'))"; }
 check "a folder without images can manage tags too" "!!document.querySelector('.content .manage-tags') && !document.querySelector('.content .export')"
 open_image '图片 #1' IMG_2.png
-run "document.querySelector('.tag-editor input').value = 'Dog，红'; document.querySelector('.tag-editor form').requestSubmit()"
+create_tags 'Dog，红'
+check "a tag that only another image has is there too" "$own_choices === '红,蓝色,cat,Dog'"
+pick_own Dog
+pick_own 红
+add_own
+check "those it has are not there to pick" "$own === '红,Dog' && $own_choices === '蓝色,cat'"
+check "what adds tags is in line, the button clear of the box" \
+  "(() => { const [b, s, p] = ['.picked', '.disclosure .status', '.tagging-row button'].map(q => document.querySelector('#details ' + q).getBoundingClientRect()); return b.left === s.left && b.top - p.bottom >= 4 })()"
+shot image-tags
+run "document.querySelector('#details .choices').previousElementSibling.querySelector('.icon-button').click()"
+edit 蓝色
+press 删除
+press 删除
+check "a tag deleted in the dialog is no longer there" "$own_choices === 'cat' && $managed === ':红,cat,Dog'"
+run "document.querySelector('#tag-manager').close()"
 check "another image has tags of its own" "$in_sidebar === '红1,cat1,Dog1'"
 click_row '图片 #1'
-check "the button is at the right of the export, and that of the sidebar at the end" \
-  "(() => { const [e, m, f, c] = ['.content .export', '.content .manage-tags', '#toggle-rightbar', '.content'].map(q => document.querySelector(q).getBoundingClientRect()); return document.querySelector('.manage-tags').textContent === 'Tag 管理' && e.right < m.left && e.top === m.top && e.height === m.height && m.right < f.left && Math.abs(f.top + f.bottom - m.top - m.bottom) < 2 && c.right - f.right > 8 && c.right - f.right < 16 })()"
+check "the button is before that of the sidebar, at the end, and that of the export hidden" \
+  "(() => { const [m, f, c] = ['.content .manage-tags', '#toggle-rightbar', '.content'].map(q => document.querySelector(q).getBoundingClientRect()); return document.querySelector('.manage-tags').textContent === 'Tag 管理' && document.querySelector('.content .export').offsetWidth === 0 && m.right < f.left && Math.abs(f.top + f.bottom - m.top - m.bottom) < 2 && c.right - f.right > 8 && c.right - f.right < 16 })()"
 shot manage-button
 
 # The sidebar at the right. IMG_1.png has cat, IMG_2.png has Dog and 红.
@@ -201,7 +247,8 @@ check "and what was selected still is" "$open_details === 'all,红,Dog'"
 run "document.querySelector('#clear-filter').click()"
 check "it is cleared" "$names === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png' && $filters === '红1,cat1' && document.querySelector('#clear-filter').hidden"
 open_image '图片 #1' IMG_2.png
-run "document.querySelector('.tag-editor input').value = 'Dog'; document.querySelector('.tag-editor form').requestSubmit()"
+pick_own Dog
+add_own
 check "the tag is given again" "document.querySelectorAll('.chip').length === 2"
 click_row '图片 #1'
 check "and is there to filter by" "$filters === '红1,cat1,Dog1'"
@@ -231,6 +278,7 @@ check "the name is corrected" "$managed === 'Animals: Colors: :红,cat,Dog' && $
 check "the + says what it does" "document.querySelector('#create-tag').title === '新建 Tag'"
 run "document.querySelector('#create-tag').click()"
 check "it asks for the name" "document.activeElement === document.querySelector('#tag-manager-create input')"
+check "a new tag has a random color, unless one is picked" "document.querySelector('.tag-colors :checked').parentElement.textContent === '随机' && document.querySelectorAll('.tag-colors input').length === 14"
 shot tag-create
 type_in '  big   bird ，fox' Animals
 check "new tags are in their group, without images" "$managed === 'Animals:big bird,fox Colors: :红,cat,Dog' && [...document.querySelectorAll('.tag-chip')].find(c => c.dataset.tag === 'fox').querySelector('.count').textContent === '0'"
@@ -241,6 +289,34 @@ type_in 'blue，FOX，green'
 check "a tag there already is refused, the rest is left to correct" "$problem.textContent === '已有 Tag“fox”' && document.querySelector('#tag-manager form input').value === 'FOX, green' && $managed.includes('Colors:blue ')"
 type_in green
 check "and made then" "$managed === 'Animals:big bird,fox Colors:blue,green :红,cat,Dog'"
+colors_of() { echo "[...document.querySelectorAll('$1')].filter(e => (e.dataset.tag ?? e.title ?? '') === '$2' || e.textContent === '$2').map(e => e.style.getPropertyValue('--tag')).join()"; }
+edit cat
+check "the color it has is selected" "document.querySelector('.tag-colors :checked').parentElement.style.getPropertyValue('--tag') === $(colors_of '#tag-manager .tag-chip' cat) && document.querySelectorAll('.tag-colors input').length === 13"
+run "document.querySelector('.tag-colors input[value=\"#abdfff\"]').click()"
+check "one picked shows at the tag, not elsewhere yet" "$(colors_of '#tag-manager .tag-chip' cat) === '#abdfff' && document.querySelector('.tag-colors :checked').parentElement.title === '天蓝'"
+shot tag-color
+type_in cat
+check "saved, it shows everywhere" "$(colors_of '#tag-manager .tag-chip' cat) === '#abdfff' && $(colors_of '#tags .tag-chip' cat) === '#abdfff' && $(colors_of '.filter-tag .label' cat) === '#abdfff' && !document.querySelector('#tag-manager form')"
+edit cat
+check "the panel of any color is closed" "document.querySelector('.color-panel').offsetHeight === 0"
+run "document.querySelector('.tag-colors input[value=custom]').click()"
+fields="[...document.querySelectorAll('.color-fields input')].map(i => i.value).join()"
+check "it opens at the color there was" "document.querySelector('.color-panel').offsetHeight > 0 && $fields === '171,223,255,#abdfff' && $flat"
+run "const i = document.querySelector('.color-fields input'); i.value = '300'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change'))"
+check "red is typed, to 255 at most" "$fields === '255,223,255,#ffdfff'"
+run "const r = document.querySelector('.color-square').getBoundingClientRect(); document.querySelector('.color-square').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: r.right, clientY: r.top}))"
+check "a press in the square picks the shade" "$fields === '255,0,255,#ff00ff'"
+run "const h = document.querySelector('.color-hue'); h.value = 240; h.dispatchEvent(new Event('input'))"
+check "and the slider the hue" "$fields === '0,0,255,#0000ff' && $(colors_of '#tag-manager .tag-chip' cat) === '#0000ff'"
+check "the text turns light on a dark color" "document.querySelector('#tag-manager .tag-chip[aria-expanded=true]').style.getPropertyValue('--tag-text') === '#ffffff'"
+run "const i = document.querySelector('.color-hex'); i.value = '#1a7f5a'; i.dispatchEvent(new Event('input'))"
+check "or it is typed in hex" "$fields === '26,127,90,#1a7f5a'"
+shot tag-color-custom
+type_in cat
+check "any color is saved" "$(colors_of '#tags .tag-chip' cat) === '#1a7f5a' && $(colors_of '.filter-tag .label' cat) === '#1a7f5a'"
+edit cat
+check "and is there to go on from" "document.querySelector('.tag-colors :checked').value === 'custom' && $fields === '26,127,90,#1a7f5a'"
+run "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}))"
 edit cat
 check "editing starts from the name and group" "document.activeElement.value === 'cat' && document.querySelector('#tag-manager select').selectedOptions[0].text === '未分组'"
 shot tag-edit
@@ -282,7 +358,7 @@ check "deleting a group asks, and says its tags stay" "document.querySelector('.
 shot group-delete
 press 删除
 check "they do" "$managed === 'Colors:blue,green :红,big bird,Dog,fox' && $in_sidebar === '红1,Dog2'"
-run "document.querySelector('#close-tag-manager').click(); [...document.querySelectorAll('.tag-row')].find(r => r.title === '红').click()"
+run "document.querySelector('#close-tag-manager').click(); [...document.querySelectorAll('#tags .tag-chip')].find(r => r.title === '红').click()"
 check "the dialog closes, and a tag shows" "!$manager.open && $heading === 'Tag：红'"
 run "document.querySelector('.content .manage-tags').click()"
 edit 红
@@ -291,7 +367,7 @@ check "deleting asks first" "document.querySelector('.question')?.textContent ==
 shot tag-delete
 press 删除
 check "a tag is deleted, and the list that showed it gives way to a folder" "$managed === 'Colors:blue,green :big bird,Dog,fox' && $in_sidebar === 'Dog2' && $heading === '图片 #1'"
-run "[...document.querySelectorAll('.tag-row')].find(r => r.title === 'Dog').click()"
+run "[...document.querySelectorAll('#tags .tag-chip')].find(r => r.title === 'Dog').click()"
 check "a tag shows behind the dialog" "$heading === 'Tag：Dog' && document.querySelectorAll('.tile').length === 2"
 edit Dog
 type_in cat Colors
@@ -307,11 +383,21 @@ selected="[...document.querySelectorAll('.tile[aria-pressed=true]')].map(t => t.
 click_tile() { run "const t = [...document.querySelectorAll('.tile')].find(t => t.title === '$1'); t.dispatchEvent(new MouseEvent('click', {bubbles: true, ${2:-}}))"; }
 click_check() { run "[...document.querySelectorAll('.tile')].find(t => t.title === '$1').querySelector('.check').dispatchEvent(new MouseEvent('click', {bubbles: true}))"; }
 key() { run "document.body.dispatchEvent(new KeyboardEvent('keydown', {key: '$1', bubbles: true, cancelable: true, ${2:-}}))"; }
+# The tags to add: those picked above, the others below, by group.
+picked="[...document.querySelectorAll('#tagging .picked .label')].map(l => l.textContent).join()"
+choices="[...document.querySelectorAll('#tagging .choices section')].map(g => g.dataset.group + ':' + [...g.querySelectorAll('.label')].map(l => l.textContent).join()).join(' ')"
+add="[...document.querySelectorAll('#tagging .tagging-row button')].find(b => b.textContent === '添加')"
 click_row '图片 #1'
 check "nothing is selected at first" "$selected === '' && $form.offsetHeight === 0"
 click_check IMG_2.png
 check "the mark on an image selects it" "$selected === 'IMG_2.png' && document.querySelector('.selected-count').textContent === '已选 1 张'"
+check "a tag it has is not there to add" "$choices === 'Colors:blue,green :big bird,fox'"
 check "which opens the sidebar, to tag above and filter below" "(() => { const [r, t, f] = ['#rightbar', '#tagging', '#filter'].map(q => document.querySelector(q).getBoundingClientRect()); return r.width === 260 && r.right === innerWidth && t.bottom === f.top && t.left >= r.left && $form.offsetHeight > 0 && $form.scrollWidth <= $form.clientWidth })() && $flat"
+run "document.querySelector('#tagging .disclosure-toggle').click()"
+check "what tags hides there too, the selection stays" "$form.offsetHeight === 0 && document.querySelector('#tagging .disclosure-toggle').ariaExpanded === 'false' && $selected === 'IMG_2.png' && $flat"
+shot selection-collapsed
+run "document.querySelector('#tagging .disclosure-toggle').click()"
+check "and shows again" "$form.offsetHeight > 0"
 run "document.querySelector('#toggle-rightbar').click()"
 check "it can be closed" "$filter.offsetWidth === 0"
 click_tile IMG_10.png
@@ -322,14 +408,10 @@ click_tile broken.jpg 'shiftKey: true'
 check "with shift, all up to there" "$selected === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png'"
 click_tile IMG_1.png 'metaKey: true'
 check "a click takes one off" "$selected === 'broken.jpg,IMG_2.png,IMG_10.png'"
-# The tags to add: those picked above, the others below, by group.
-picked="[...document.querySelectorAll('.picked .label')].map(l => l.textContent).join()"
-choices="[...document.querySelectorAll('.choices section')].map(g => g.dataset.group + ':' + [...g.querySelectorAll('.label')].map(l => l.textContent).join()).join(' ')"
-add="[...document.querySelectorAll('.tagging-row button')].find(b => b.textContent === '添加')"
 # click_tag <tag>. drag_tag <tag> <box>: onto it, and drops it if it may be.
 click_tag() { run "[...document.querySelectorAll('.tag-box .tag-chip')].find(c => c.title === '$1').click()"; }
 drag_tag() { run "const c = [...document.querySelectorAll('.tag-box .tag-chip')].find(c => c.title === '$1'), to = document.querySelector('$2'), dataTransfer = new DataTransfer(), fire = (e, type) => e.dispatchEvent(new DragEvent(type, {bubbles: true, cancelable: true, dataTransfer})); fire(c, 'dragstart'); window.taken = !fire(to, 'dragover'); window.lit = to.matches('.over'); if (window.taken) fire(to, 'drop'); fire(c, 'dragend')"; }
-check "the tags are below, by group, and none is picked" "$picked === '' && $choices === 'Colors:blue,cat,green :big bird,fox' && $add.disabled && !document.querySelector('.tagging input')"
+check "the tags are below, also one that only some have, and none is picked" "$picked === '' && $choices === 'Colors:blue,cat,green :big bird,fox' && $add.disabled && !document.querySelector('.tagging input')"
 check "those picked are above those to pick from" "document.querySelector('.picked').getBoundingClientRect().bottom < document.querySelector('.choices').getBoundingClientRect().top"
 click_tag fox
 check "a click picks a tag, and adds nothing yet" "$picked === 'fox' && $choices === 'Colors:blue,cat,green :big bird' && !$add.disabled && $in_sidebar === 'cat2'"
@@ -358,10 +440,10 @@ run "$manager.close()"
 check "a filled sidebar stays flat, and fits" "$flat && $form.scrollWidth <= $form.clientWidth"
 run "$add.click()"
 check "all of them are tagged, no other" "$in_sidebar === 'blue3,cat2,new3' && document.querySelector('.tagging .status').textContent === '已给 3 张图片添加 Tag。'"
-check "they stay selected, for more, and the tags go back" "$selected === 'broken.jpg,IMG_2.png,IMG_10.png' && $picked === '' && $choices === 'Colors:blue,cat,green,new :big bird,fox' && $add.disabled"
+check "they stay selected, for more, and the tags all have now are not offered" "$selected === 'broken.jpg,IMG_2.png,IMG_10.png' && $picked === '' && $choices === 'Colors:cat,green :big bird,fox' && $add.disabled"
 shot selection
 key Escape
-check "escape selects none, and a hint takes the place" "$selected === '' && $form.offsetHeight === 0 && document.querySelector('.tagging > p').offsetHeight > 0"
+check "escape selects none, and a hint takes the place" "$selected === '' && $form.offsetHeight === 0 && document.querySelector('.tagging .disclosure-body > p').offsetHeight > 0"
 shot selection-none
 key a 'metaKey: true'
 check "command-A selects all" "document.querySelectorAll('.tile[aria-pressed=true]').length === 4"
@@ -389,10 +471,10 @@ run "$nested.click()"
 check "which then show" "$names === 'IMG_1.png' && document.querySelector('.tile').title === 'deep/deeper/IMG_1.png' && $nested.textContent === '只看本层'"
 click_row '图片 #1'
 check "another folder starts with its own images" "$names === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png' && $nested?.textContent === '加载子文件夹图片' && $flat"
-check "the button is next to the export, level with it" "(() => { const [n, e] = [$nested, document.querySelector('.content .export')].map(b => b.getBoundingClientRect()); return $nested.offsetWidth > 100 && $nested.nextElementSibling.matches('.export') && n.right < e.left && n.top === e.top && n.height === e.height })()"
+check "the button is next to that of the tags, level with it" "(() => { const [n, e] = [$nested, document.querySelector('.content .manage-tags')].map(b => b.getBoundingClientRect()); return $nested.offsetWidth > 100 && n.right < e.left && n.top === e.top && n.height === e.height })()"
 # As narrow as the window may be, with both sidebars.
 run "document.querySelector('.app').style.width = '900px'; document.querySelector('#toggle-rightbar').click()"
-check "with little room, the bar still holds all of it" "(() => { const b = document.querySelector('.content > .bar'), r = b.getBoundingClientRect(), t = b.querySelector('h1').getBoundingClientRect(), a = [...b.querySelectorAll('button')].map(x => x.getBoundingClientRect()); return r.width === 390 && b.scrollWidth <= b.clientWidth && t.width >= 40 && a[0].height === a[1].height && $nested.offsetWidth < 40 && $nested.title === '加载子文件夹图片' && t.right <= a[0].left && a.every((x, i) => x.right <= r.right && Math.abs(x.top + x.bottom - a[0].top - a[0].bottom) < 2 && (!i || a[i - 1].right <= x.left)) })()"
+check "with little room, the bar still holds all of it" "(() => { const b = document.querySelector('.content > .bar'), r = b.getBoundingClientRect(), t = b.querySelector('h1').getBoundingClientRect(), a = [...b.querySelectorAll('button:not([hidden])')].map(x => x.getBoundingClientRect()); return r.width === 390 && b.scrollWidth <= b.clientWidth && t.width >= 40 && a[0].height === a[1].height && $nested.offsetWidth < 40 && $nested.title === '加载子文件夹图片' && t.right <= a[0].left && a.every((x, i) => x.right <= r.right && Math.abs(x.top + x.bottom - a[0].top - a[0].bottom) < 2 && (!i || a[i - 1].right <= x.left)) })()"
 shot nested-narrow
 run "document.querySelector('.app').removeAttribute('style'); document.querySelector('#toggle-rightbar').click()"
 run "$nested.click()"
@@ -548,7 +630,7 @@ check "the page changes to English as the language does" \
   "document.documentElement.lang === 'en' && document.querySelector('#open-settings').textContent === 'Settings' && document.querySelector('.folder .status').textContent.includes('Read and write · 4 images')"
 check "the title of the category does too" "document.querySelector('#category-title').textContent === 'Access'"
 check "nothing in the settings stays Chinese" \
-  "!/\\p{Script=Han}/u.test([...document.querySelectorAll('#settings [data-t], #tag-manager [data-t], .manage-tags, #rightbar :is(h1, h2, h3, h4, .icon-button, button, .tagging > p), #tag-manager .tag-group h3, #tag-manager button, .icon-button, #access .badge, #access .status, #access button, #summary, #ai :is(p, button)')].map(e => e.textContent + e.title).join())"
+  "!/\\p{Script=Han}/u.test([...document.querySelectorAll('#settings [data-t], #tag-manager [data-t], .manage-tags, #rightbar :is(h1, h2, h3, h4, .icon-button, button, .tagging .disclosure-body > p), #tag-manager .tag-group h3, #tag-manager button, .icon-button, #access .badge, #access .status, #access button, #summary, #ai :is(p, button)')].map(e => e.textContent + e.title).join())"
 shot settings-en
 run "document.querySelector('#close-settings').click()"
 check "the button closes the settings" "!$settings.open"

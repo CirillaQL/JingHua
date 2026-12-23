@@ -2,7 +2,7 @@
  * Flat: plain areas of color, set apart by lines and shades of gray. Only
  * what is clicked has round corners, the buttons and the rows of the tree, the
  * tags and their inputs, and the dialogs with the boxes in them; nothing casts
- * a shadow. The panes fill the window, up under its controls.
+ * a shadow. Only tags have colors of their own. The panes fill the window, up under its controls.
  */
 :root {
   color-scheme: light dark;
@@ -320,7 +320,6 @@ main {
 }
 
 .row,
-button.tag-row,
 button.category,
 #open-settings {
   display: flex;
@@ -346,14 +345,12 @@ button.category,
 }
 
 .row:hover,
-button.tag-row:hover:not(:disabled),
 button.category:hover:not(:disabled),
 #open-settings:hover:not(:disabled) {
   background: var(--hover);
 }
 
 .row[aria-selected="true"],
-button.tag-row[aria-pressed="true"],
 button.category[aria-selected="true"] {
   background: var(--selected);
 }
@@ -391,7 +388,7 @@ button.category[aria-selected="true"] {
   color: var(--warn);
 }
 
-:is(.row, .tag-row, .chip, .category, .filter-tag, .tag-chip, .tag-group) .label {
+:is(.row, .chip, .category, .filter-tag, .tag-chip, .tag-group) .label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -530,7 +527,8 @@ button.tile[aria-pressed="true"] {
   user-select: text;
 }
 
-/* ---- The sidebar at the right of a list: to tag and to filter ---- */
+/* ---- The sidebar at the right of a list, to tag and to filter; an image is
+   tagged in the same way ---- */
 
 #toggle-rightbar[aria-expanded="true"] {
   color: inherit;
@@ -551,11 +549,50 @@ button.tile[aria-pressed="true"] {
   line-height: 1.5;
 }
 
-.tagging > h2 {
-  padding: 0.2rem 1rem 0.5rem;
+/* What adds tags, and the heading that shows and hides it. */
+.disclosure > :is(h2, h3) {
+  margin: 0;
+  font-size: 0.86rem;
 }
 
-.tagging .status {
+button.disclosure-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% - 1rem);
+  margin-inline: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button.disclosure-toggle:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* Down to show, up to hide. */
+.disclosure-toggle .icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--muted);
+  transform: rotate(90deg);
+}
+
+.disclosure-toggle[aria-expanded="true"] .icon {
+  transform: rotate(-90deg);
+}
+
+.disclosure-body {
+  padding-top: 0.3rem;
+}
+
+.tag-editor > .disclosure {
+  margin-top: 0.6rem;
+}
+
+:is(.tagging, .tag-editor) .status {
   margin-top: 0.5rem;
   font-size: 0.82rem;
   white-space: pre-line;
@@ -575,7 +612,7 @@ button.tile[aria-pressed="true"] {
   margin: 0.7rem 0 0.35rem;
 }
 
-.tagging h3 {
+.tagging-row h3 {
   margin: 0 auto 0 0;
   font-size: inherit;
 }
@@ -598,6 +635,10 @@ button.tile[aria-pressed="true"] {
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: var(--round);
+}
+
+.tagging-row + .tag-box {
+  margin-top: 0.35rem;
 }
 
 .tag-box.picked {
@@ -693,11 +734,27 @@ button.tile[aria-pressed="true"] {
   background: var(--hover);
 }
 
-.filter-tag .label {
-  flex: 1;
+.filter-tag .muted {
+  margin-left: auto;
 }
 
 /* ---- Tags ---- */
+
+/* A tag, wherever it shows, in the color that paint (tags.ts) gives it. Its
+   edge tells it from a pane of the same color. */
+.tag-color,
+button.tag-color {
+  color: var(--tag-text);
+  background: var(--tag);
+  border: 1px solid color-mix(in srgb, var(--tag), var(--tag-text) 15%);
+  border-radius: var(--round);
+}
+
+/* In a row, the name alone is the tag. */
+.label.tag-color {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.82rem;
+}
 
 .tags {
   flex: none;
@@ -720,17 +777,7 @@ button.tile[aria-pressed="true"] {
 
 .tag-list {
   overflow: auto;
-  padding-bottom: 0.35rem;
-}
-
-button.tag-row {
-  flex: none;
-  justify-content: space-between;
-  padding: 0 0.5rem;
-}
-
-.tag-row .count {
-  color: var(--muted);
+  padding: 0.2rem 1rem 0.8rem;
 }
 
 .status:empty {
@@ -742,8 +789,7 @@ button.tag-row {
   padding: 0 1rem 0.7rem;
 }
 
-:is(.content, .details) > .status,
-.tag-editor .bad {
+:is(.content, .details) > .status {
   font-size: 0.82rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -752,8 +798,13 @@ button.tag-row {
 
 .details .tag-editor {
   margin: 0;
-  padding: 0.9rem 1rem 0;
+  padding: 0.9rem 0;
   border-top: 1px solid var(--line);
+}
+
+/* The boxes of the tags to add have margins of their own. */
+.tag-editor :is(h2, .chips, .status) {
+  margin-inline: 1rem;
 }
 
 .chips {
@@ -769,30 +820,21 @@ button.tag-row {
   align-items: center;
   max-width: 100%;
   padding-left: 0.5rem;
-  background: var(--side);
-  border-radius: var(--round);
 }
 
 .chip button {
   flex: none;
   padding: 0.15rem 0.45rem;
-  color: var(--muted);
+  color: inherit;
   background: none;
   border: 0;
 }
 
 .chip button:hover:not(:disabled) {
-  color: inherit;
-  background: var(--selected);
+  background: color-mix(in srgb, var(--tag), var(--tag-text) 12%);
 }
 
-.tag-editor form {
-  display: flex;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0.4rem;
-}
-
-:is(.tag-editor, .tag-manager, .ai-form) input {
+:is(.tag-manager, .ai-form) input {
   flex: 1;
   min-width: 0;
   appearance: none;
@@ -803,10 +845,6 @@ button.tag-row {
   background: none;
   border: 1px solid var(--line);
   border-radius: var(--round);
-}
-
-.tag-editor form button {
-  flex: none;
 }
 
 .details > .export {
@@ -872,6 +910,134 @@ button.tag-row {
   overflow-wrap: anywhere;
 }
 
+/* The colors to pick from, on a line of their own. */
+.tag-manager .doing:has(.tag-colors) {
+  flex-wrap: wrap;
+}
+
+.color-picker {
+  flex: 0 0 100%;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tag-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag-colors label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.82rem;
+  background: var(--tag);
+  border: 2px solid transparent;
+  border-radius: var(--round);
+}
+
+.tag-colors label.text {
+  padding: 0 0.5rem;
+  background: var(--side);
+}
+
+.tag-colors label:has(:checked) {
+  border-color: var(--fg);
+}
+
+.tag-colors label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The label shows it; the radio button is there for the keyboard. */
+.tag-manager .tag-colors input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Any color: a square of the shades of a hue, the hues, and the numbers. */
+.color-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 0.6rem 0.9rem;
+  align-items: center;
+  scroll-margin-bottom: 0.9rem;
+}
+
+.color-square {
+  position: relative;
+  grid-row: 1 / 3;
+  height: 8rem;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent),
+    var(--pure);
+  border-radius: var(--round);
+  touch-action: none;
+}
+
+.color-square:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.color-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background: var(--color);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid #0009;
+  pointer-events: none;
+}
+
+.tag-manager .color-hue {
+  width: 100%;
+  height: 0.9rem;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  border: 0;
+}
+
+.color-hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 1.3rem;
+  background: #fff;
+  border: 1px solid #0009;
+  border-radius: 3px;
+}
+
+.color-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.6fr;
+  gap: 0.4rem;
+}
+
+.color-fields label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.tag-manager .color-fields input {
+  width: 100%;
+  color: var(--fg);
+}
+
+.color-fields input::-webkit-inner-spin-button {
+  display: none;
+}
+
 :is(.tag-manager, .ai-form) select {
   appearance: none;
   max-width: 9rem;
@@ -933,21 +1099,19 @@ button.tag-chip {
   gap: 0.45rem;
   max-width: 100%;
   padding: 0.2rem 0.6rem;
-  color: inherit;
-  background: var(--side);
-  border-color: transparent;
 }
 
 button.tag-chip:hover:not(:disabled) {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--tag), var(--tag-text) 12%);
 }
 
-button.tag-chip[aria-expanded="true"] {
-  background: var(--selected);
+button.tag-chip:is([aria-expanded="true"], [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--tag), var(--tag-text) 12%);
+  border-color: currentColor;
 }
 
 .tag-chip .count {
-  color: var(--muted);
+  opacity: 0.8;
 }
 
 /* ---- Settings: the categories, and the panel of the one selected ---- */

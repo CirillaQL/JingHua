@@ -1,12 +1,12 @@
 // The images selected in a list, and what tags them all, in the sidebar at its
 // right.
 import { Tags, type Image } from "./mygo";
-import { groupTags, rangeOf, taggedMessage } from "./model";
+import { rangeOf, taggedMessage } from "./model";
 import { el, errorText, icon } from "./dom";
 import { messages } from "./locales";
+import * as filter from "./filter";
 import * as rightbar from "./rightbar";
-import * as tagManager from "./tagmanager";
-import * as tags from "./tags";
+import { disclosure, taggingRow, tagPicker } from "./tagpicker";
 
 const content = document.querySelector<HTMLElement>("#content")!;
 const section = document.querySelector<HTMLElement>("#tagging")!;
@@ -20,22 +20,12 @@ let shown: Image[] = [];
 const selected = new Set<string>();
 // Where a range starts: the image selected last.
 let anchor = "";
-let busy = false;
 let changed: () => Promise<void> = async () => {};
-
-// The tags to add, in the order they were picked.
-const picked = new Set<string>();
-// The one being dragged, if any.
-let dragged: string | undefined;
 
 const body = el("div", "tagging-body");
 const hint = el("p", "muted");
 let count = el("span");
-// The tags picked, and those to pick from.
-let pickedBox: HTMLElement = el("div");
-let choices: HTMLElement = el("div");
-let add = el("button");
-let status = el("p");
+let picker = tagPicker(addTags);
 
 export function init(onChange: typeof changed) {
   changed = onChange;
@@ -61,16 +51,19 @@ export function setList(id: string | undefined) {
   list = id;
   selected.clear();
   anchor = "";
-  picked.clear();
-  say("");
-  showTags();
+  picker.say("");
+  picker.unpick();
   update();
 }
 
 /** renamed keeps a tag picked that has another name now, or none. */
 export function renamed(from: string, to?: string) {
-  if (picked.delete(from) && to !== undefined) picked.add(to);
-  showTags();
+  picker.renamed(from, to);
+}
+
+/** showTags shows the tags to add again, as those there are now. */
+export function showTags() {
+  picker.show();
 }
 
 /** setShown tells which images show: no other stays selected. */
@@ -95,7 +88,8 @@ export function mark(tile: HTMLButtonElement, image: Image, open: () => void) {
   });
 }
 
-/** update shows what is selected, in the tiles and the sidebar. */
+/** update shows what is selected, in the tiles and the sidebar, and the tags
+ * to add to it. */
 export function update() {
   content.classList.toggle("selecting", selected.size > 0);
   for (const tile of content.querySelectorAll<HTMLElement>(".tile")) {
@@ -104,145 +98,29 @@ export function update() {
   count.textContent = messages.selected(selected.size);
   body.hidden = selected.size === 0;
   hint.hidden = !body.hidden;
+  // A tag that only some have is there to add to the others.
+  picker.setHas(filter.commonTagsOf(selected));
 }
 
 /** redraw makes the section again, in the language of the moment. */
 export function redraw() {
   count = el("span", "selected-count");
   count.setAttribute("role", "status");
-  add = el("button", "", messages.tagAdd());
-  add.type = "button";
-  add.addEventListener("click", () => void addTags());
-  const create = el("button", "icon-button");
-  create.type = "button";
-  create.title = create.ariaLabel = messages.tagCreate();
-  create.append(icon("plus"));
-  create.addEventListener("click", () => tagManager.create());
   const button = (text: string, act: () => void) => {
     const b = el("button", "secondary", text);
     b.type = "button";
     b.addEventListener("click", act);
     return b;
   };
-  const row = (...parts: HTMLElement[]) => {
-    const r = el("div", "tagging-row");
-    r.append(...parts);
-    return r;
-  };
-  pickedBox = box("picked", messages.tagPicked(), true);
-  choices = box("choices", messages.tagChoices(), false);
-  status = el("p", "status");
-  status.setAttribute("role", "status");
+  picker = tagPicker(addTags, picker.picked);
   body.replaceChildren(
-    row(count, button(messages.selectAll(), selectAll), button(messages.selectNone(), clear)),
-    row(el("h3", "", messages.tagPicked()), add),
-    pickedBox,
-    status,
-    row(el("h3", "", messages.tagChoices()), create),
-    choices,
+    taggingRow(count, button(messages.selectAll(), selectAll), button(messages.selectNone(), clear)),
+    ...picker.parts,
   );
   hint.textContent = messages.tagSelectHint();
-  section.replaceChildren(el("h2", "", messages.tagAddLabel()), hint, body);
-  showTags();
+  section.replaceChildren(disclosure("h2", hint, body));
+  picker.show();
   update();
-}
-
-// ---- Picking tags ----
-
-/** box holds the tags picked, or those not; a tag dropped there becomes so. */
-function box(name: string, label: string, pick: boolean): HTMLElement {
-  const root = el("div", `tag-box ${name}`);
-  root.setAttribute("role", "group");
-  root.ariaLabel = label;
-  const takes = () => dragged !== undefined && picked.has(dragged) !== pick;
-  root.addEventListener("dragover", (e) => {
-    if (!takes()) return;
-    e.preventDefault(); // it may be dropped here
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-    root.classList.add("over");
-  });
-  root.addEventListener("dragleave", (e) => {
-    if (!root.contains(e.relatedTarget as Node | null)) root.classList.remove("over");
-  });
-  root.addEventListener("drop", (e) => {
-    root.classList.remove("over");
-    if (!takes()) return;
-    e.preventDefault();
-    const name = dragged!;
-    dragged = undefined; // the end of the drag may not come: the tag drawn is gone
-    move(name);
-  });
-  return root;
-}
-
-/** move picks a tag, or puts it back. */
-function move(name: string) {
-  if (!picked.delete(name)) picked.add(name);
-  say("");
-  showTags();
-}
-
-/** showTags shows the tags picked, and the others by group. */
-export function showTags() {
-  const all = tags.all();
-  const names = pickedNames();
-  add.disabled = busy || names.length === 0;
-
-  // The keyboard stays where it was, as the tag it was at goes.
-  const from = [pickedBox, choices].find((b) => b.contains(document.activeElement));
-  const at = from ? [...from.querySelectorAll("button")].indexOf(document.activeElement as HTMLButtonElement) : -1;
-
-  if (names.length) pickedBox.replaceChildren(chips(names));
-  else pickedBox.replaceChildren(el("p", "muted", messages.tagPickHint()));
-
-  const groups = groupTags(all.filter((t) => !picked.has(t.name)), tags.groups());
-  choices.replaceChildren(
-    ...groups.map((g) => {
-      const root = el("section");
-      root.dataset.group = g.name;
-      const name = el("h4", "muted", g.id ? g.name : messages.groupNone());
-      name.title = name.textContent!;
-      // Without groups there is nothing to tell apart.
-      if (tags.groups().length) root.append(name);
-      root.append(chips(g.tags.map((t) => t.name)));
-      return root;
-    }),
-  );
-  if (!groups.length) choices.append(el("p", "muted", all.length ? messages.tagAllPicked() : messages.tagChoicesNone()));
-
-  if (from) {
-    const left = from.querySelectorAll("button");
-    (left[Math.min(at, left.length - 1)] ?? body.querySelector<HTMLElement>(".tag-box button"))?.focus();
-  }
-}
-
-/** pickedNames returns the tags picked that there still are. */
-function pickedNames(): string[] {
-  const known = new Set(tags.all().map((t) => t.name));
-  return [...picked].filter((name) => known.has(name));
-}
-
-function chips(names: string[]): HTMLElement {
-  const root = el("div", "tag-chips");
-  for (const name of names) {
-    const chip = el("button", "tag-chip");
-    chip.type = "button";
-    chip.title = name;
-    chip.append(el("span", "label", name));
-    chip.addEventListener("click", () => move(name));
-    chip.draggable = true;
-    chip.addEventListener("dragstart", (e) => {
-      dragged = name;
-      e.dataTransfer?.setData("text/plain", name);
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-    });
-    chip.addEventListener("dragend", () => {
-      dragged = undefined;
-      for (const b of [pickedBox, choices]) b.classList.remove("over");
-    });
-    root.append(chip);
-  }
-  return root;
 }
 
 // ---- Selecting ----
@@ -252,7 +130,7 @@ function chips(names: string[]): HTMLElement {
 function select(change: () => void) {
   const none = selected.size === 0;
   change();
-  say("");
+  picker.say("");
   update();
   if (none && selected.size) rightbar.setOpen(true);
 }
@@ -281,37 +159,29 @@ function clear() {
 
 // ---- Tagging ----
 
-function say(text: string, bad = false) {
-  status.textContent = text;
-  status.classList.toggle("bad", bad);
-}
-
-async function addTags() {
-  const names = pickedNames();
-  if (busy || names.length === 0) return;
+async function addTags(names: string[]) {
   // As they are listed. The selection may change meanwhile.
   const paths = shown.map((i) => i.path).filter((p) => selected.has(p));
   const at = list;
-  busy = true;
-  showTags();
+  const say = (text: string, bad = false) => {
+    if (at === list) picker.say(text, bad);
+  };
   const total = { tagged: 0, failed: [] as string[], error: "" };
+  let done = false;
   try {
     for (let i = 0; i < paths.length; i += batch) {
-      if (at === list) say(messages.tagging(i, paths.length));
+      say(messages.tagging(i, paths.length));
       const result = await Tags.addToImages(paths.slice(i, i + batch), names);
       total.tagged += result.tagged;
       total.failed.push(...result.failed);
       total.error ||= result.error ?? "";
     }
-    if (at === list) {
-      for (const name of names) picked.delete(name);
-      say(taggedMessage(total), total.failed.length > 0);
-    }
+    say(taggedMessage(total), total.failed.length > 0);
+    done = true;
   } catch (err) {
-    if (at === list) say(errorText(err), true);
-  } finally {
-    busy = false;
-    showTags();
-    await changed();
+    say(errorText(err), true);
   }
+  await changed();
+  // Only now, for them not to show among the others in between.
+  if (done && at === list) picker.unpick(names);
 }

@@ -1,6 +1,7 @@
 // The dialog that manages every tag, by group: to find, create, edit, merge
 // and delete them, and the groups.
 import { Tags, type Group, type Tag } from "./mygo";
+import { anyColor, colorPicker } from "./colorpicker";
 import { closeOnBackdrop, el, errorText, icon } from "./dom";
 import { messages } from "./locales";
 import { byName, splitTags } from "./model";
@@ -119,14 +120,14 @@ async function run(change: () => Promise<void>) {
   }
 }
 
-const createTags = (input: HTMLInputElement, group: number) =>
+const createTags = (input: HTMLInputElement, group: number, color: number) =>
   run(async () => {
     const names = splitTags(input.value);
     if (names.length === 0) names.push(""); // for Go to refuse
     let last: string | undefined;
     try {
       while (names.length) {
-        await Tags.create(names[0]!, group);
+        await Tags.create(names[0]!, group, color);
         last = names.shift();
       }
     } catch (err) {
@@ -143,7 +144,7 @@ const createTags = (input: HTMLInputElement, group: number) =>
     stop(last?.replace(/\s+/g, " "));
   });
 
-const editTag = (tag: Tag, to: string, group: number) =>
+const editTag = (tag: Tag, to: string, group: number, color: number) =>
   run(async () => {
     let name = tag.name;
     if (to !== name) {
@@ -155,6 +156,10 @@ const editTag = (tag: Tag, to: string, group: number) =>
     }
     if (group !== tag.group) {
       await Tags.setGroup(name, group);
+      await tags.refresh();
+    }
+    if (color !== tag.color) {
+      await Tags.setColor(name, color);
       await tags.refresh();
     }
     stop(name);
@@ -210,6 +215,7 @@ const cancel = () => action(messages.cancel(), "secondary", () => stop());
 /** nameForm asks for a name, and what else is given; submit gets the input. */
 function nameForm(label: string, value: string, submit: (input: HTMLInputElement) => void, ...rest: HTMLElement[]) {
   const form = el("form", "doing");
+  form.noValidate = true; // Go tells what is wrong
   const input = el("input");
   input.value = value;
   input.placeholder = input.ariaLabel = label;
@@ -246,8 +252,11 @@ function renderCreating() {
   creating.replaceChildren();
   if (doing?.what === "createTag") {
     const group = groupSelect(doing.group);
-    const create = (input: HTMLInputElement) => void createTags(input, Number(group.value));
-    creating.append(nameForm(messages.tagNameHint(), "", create, group, action(messages.create(), ""), cancel()));
+    const colors = colorPicker(anyColor);
+    const create = (input: HTMLInputElement) => void createTags(input, Number(group.value), colors.color());
+    creating.append(
+      nameForm(messages.tagNameHint(), "", create, group, action(messages.create(), ""), cancel(), colors.root),
+    );
   } else if (doing?.what === "createGroup") {
     const create = (input: HTMLInputElement) => void changeGroup(() => Tags.createGroup(input.value));
     creating.append(nameForm(messages.groupName(), "", create, action(messages.create(), ""), cancel()));
@@ -280,6 +289,7 @@ function section(group: Group, own: Tag[], found: Tag[]): HTMLElement {
   const chips = el("div", "tag-chips");
   for (const tag of found) {
     const chip = action("", "tag-chip", () => (edited(tag) ? stop() : start({ what: "editTag", tag: tag.name })));
+    tags.colored(chip, tag.name);
     chip.dataset.tag = tag.name;
     chip.title = messages.tagEdit(tag.name, tag.count);
     chip.ariaExpanded = String(edited(tag));
@@ -334,13 +344,19 @@ function tagEditor(tag: Tag): HTMLElement {
     );
   }
   const group = groupSelect(tag.group);
+  // The tag shows the color before it is saved.
+  const colors = colorPicker(tag.color, (c) => {
+    const chip = chipOf(tag.name);
+    if (chip) tags.paint(chip, c);
+  });
   return nameForm(
     messages.tagNewName(tag.name),
     tag.name,
-    (input) => void editTag(tag, input.value, Number(group.value)),
+    (input) => void editTag(tag, input.value, Number(group.value), colors.color()),
     group,
     action(messages.save(), ""),
     cancel(),
     iconAction("trash", messages.tagDelete(), () => start({ what: "deleteTag", tag: tag.name })),
+    colors.root,
   );
 }

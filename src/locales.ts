@@ -270,10 +270,6 @@ export interface Messages {
    */
   tagAddLabel(): string;
   /**
-   * `Separate with commas`
-   */
-  tagAddHint(): string;
-  /**
    * `Remove {name}`
    */
   tagRemove(name: string): string;
@@ -298,9 +294,9 @@ export interface Messages {
    */
   tagPickHint(): string;
   /**
-   * `All tags are picked.`
+   * `No other tags to add. Click “+” to create one.`
    */
-  tagAllPicked(): string;
+  tagChoicesNoMore(): string;
   /**
    * `No tags yet. Click “+” to create one.`
    */
@@ -413,6 +409,30 @@ export interface Messages {
    * `Group`
    */
   tagGroup(): string;
+  /**
+   * `Color`
+   */
+  tagColor(): string;
+  /**
+   * `Random`
+   */
+  tagColorRandom(): string;
+  /**
+   * `Custom`
+   */
+  tagColorCustom(): string;
+  /**
+   * `Saturation and brightness`
+   */
+  colorShade(): string;
+  /**
+   * `Hue`
+   */
+  colorHue(): string;
+  /**
+   * `{color, plural, =0 {Rose} one {Red} =2 {Orange} =3 {Yellow} =4 {Lime} =5 {Green} =6 {Teal} =7 {Cyan} =8 {Sky} =9 {Blue} =10 {Purple} other {Pink}}`
+   */
+  tagColorName(color: number): string;
   /**
    * `Ungrouped`
    */
@@ -843,14 +863,13 @@ const catalog = createCatalog<Messages>({
     "tagMissing": ["count"],
     "tagAdd": [],
     "tagAddLabel": [],
-    "tagAddHint": [],
     "tagRemove": ["name"],
     "tagsNone": [],
     "tagSelectHint": [],
     "tagPicked": [],
     "tagChoices": [],
     "tagPickHint": [],
-    "tagAllPicked": [],
+    "tagChoicesNoMore": [],
     "tagChoicesNone": [],
     "select": [],
     "selected": ["count"],
@@ -879,6 +898,12 @@ const catalog = createCatalog<Messages>({
     "create": [],
     "tagEdit": ["name", "count"],
     "tagGroup": [],
+    "tagColor": [],
+    "tagColorRandom": [],
+    "tagColorCustom": [],
+    "colorShade": [],
+    "colorHue": [],
+    "tagColorName": ["color"],
     "groupNone": [],
     "groupCreate": [],
     "groupName": [],
@@ -1035,14 +1060,13 @@ const catalog = createCatalog<Messages>({
       "tagMissing": "{count, plural, one {# image} other {# images}} can’t be found now: moved, on a disk that isn’t connected, or in a folder no longer granted. The tags are kept.",
       "tagAdd": "Add",
       "tagAddLabel": "Add tags",
-      "tagAddHint": "Separate with commas",
       "tagRemove": "Remove {name}",
       "tagsNone": "No tags yet",
       "tagSelectHint": "Select images to add tags to all of them here.",
       "tagPicked": "Picked",
       "tagChoices": "Available",
       "tagPickHint": "Click tags below, or drag them here",
-      "tagAllPicked": "All tags are picked.",
+      "tagChoicesNoMore": "No other tags to add. Click “+” to create one.",
       "tagChoicesNone": "No tags yet. Click “+” to create one.",
       "select": "Select",
       "selected": "{count, number} selected",
@@ -1071,6 +1095,12 @@ const catalog = createCatalog<Messages>({
       "create": "Create",
       "tagEdit": "{name}: {count, plural, one {# image} other {# images}}. Click to edit",
       "tagGroup": "Group",
+      "tagColor": "Color",
+      "tagColorRandom": "Random",
+      "tagColorCustom": "Custom",
+      "colorShade": "Saturation and brightness",
+      "colorHue": "Hue",
+      "tagColorName": "{color, plural, =0 {Rose} one {Red} =2 {Orange} =3 {Yellow} =4 {Lime} =5 {Green} =6 {Teal} =7 {Cyan} =8 {Sky} =9 {Blue} =10 {Purple} other {Pink}}",
       "groupNone": "Ungrouped",
       "groupCreate": "New Group",
       "groupName": "Group name",
@@ -1226,14 +1256,13 @@ const catalog = createCatalog<Messages>({
       "tagMissing": "{count, plural, other {# 张}}暂时找不到：文件已移走、磁盘未连接，或文件夹不再授权。Tag 仍然保留。",
       "tagAdd": "添加",
       "tagAddLabel": "添加 Tag",
-      "tagAddHint": "添加 Tag，逗号分隔多个",
       "tagRemove": "移除 {name}",
       "tagsNone": "还没有 Tag",
       "tagSelectHint": "选中图片后，可以在这里给它们批量添加 Tag。",
       "tagPicked": "已选择",
       "tagChoices": "待选择",
       "tagPickHint": "点击或拖入下方的 Tag",
-      "tagAllPicked": "全部 Tag 都已选择。",
+      "tagChoicesNoMore": "没有其他可添加的 Tag，点击“+”新建。",
       "tagChoicesNone": "还没有 Tag，点击“+”新建。",
       "select": "选择",
       "selected": "已选 {count, number} 张",
@@ -1262,6 +1291,12 @@ const catalog = createCatalog<Messages>({
       "create": "创建",
       "tagEdit": "{name}：{count, plural, other {# 张图片}}，点击编辑",
       "tagGroup": "分组",
+      "tagColor": "颜色",
+      "tagColorRandom": "随机",
+      "tagColorCustom": "自定义",
+      "colorShade": "饱和度和明度",
+      "colorHue": "色相",
+      "tagColorName": "{color, plural, =0 {玫红} =1 {红} =2 {橙} =3 {黄} =4 {黄绿} =5 {绿} =6 {青绿} =7 {青} =8 {天蓝} =9 {蓝} =10 {紫} other {粉紫}}",
       "groupNone": "未分组",
       "groupCreate": "新建分组",
       "groupName": "分组名称",

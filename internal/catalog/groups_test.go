@@ -50,7 +50,7 @@ func TestGroups(t *testing.T) {
 		t.Errorf("change of case: %v", err)
 	}
 
-	if err := f.CreateTag("cat", animals); err != nil {
+	if err := f.CreateTag("cat", animals, AnyColor); err != nil {
 		t.Fatal(err)
 	}
 	f.add("pics/a.jpg", "cat")
@@ -58,26 +58,26 @@ func TestGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.wantGroups(Group{places, "Places"})
-	f.wantTags(Tag{"cat", 1, 0})
+	f.wantTags(uncolored{"cat", 1, 0})
 	f.want("pics/a.jpg", "cat")
 }
 
 func TestCreateTag(t *testing.T) {
 	f := newFixture(t)
 	animals := f.group("Animals")
-	if err := f.CreateTag("  big  cat ", animals); err != nil {
+	if err := f.CreateTag("  big  cat ", animals, AnyColor); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.CreateTag("dog", 0); err != nil {
+	if err := f.CreateTag("dog", 0, AnyColor); err != nil {
 		t.Fatal(err)
 	}
-	f.wantTags(Tag{"big cat", 0, animals}, Tag{"dog", 0, 0})
+	f.wantTags(uncolored{"big cat", 0, animals}, uncolored{"dog", 0, 0})
 	for _, name := range []string{"", "DOG"} {
-		if err := f.CreateTag(name, 0); err == nil {
-			t.Errorf("CreateTag(%q) succeeded", name)
+		if err := f.CreateTag(name, 0, AnyColor); err == nil {
+			t.Errorf("CreateTag(%q, AnyColor) succeeded", name)
 		}
 	}
-	if err := f.CreateTag("new", 99); err == nil {
+	if err := f.CreateTag("new", 99, AnyColor); err == nil {
 		t.Error("a tag was made in a missing group")
 	}
 
@@ -88,7 +88,7 @@ func TestCreateTag(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f.wantTags(Tag{"big cat", 0, animals}, Tag{"dog", 0, 0})
+	f.wantTags(uncolored{"big cat", 0, animals}, uncolored{"dog", 0, 0})
 }
 
 func TestSetTagGroup(t *testing.T) {
@@ -99,7 +99,7 @@ func TestSetTagGroup(t *testing.T) {
 		if err := f.SetTagGroup("CAT", g); err != nil {
 			t.Fatal(err)
 		}
-		f.wantTags(Tag{"cat", 1, g}, Tag{"kitty", 1, 0})
+		f.wantTags(uncolored{"cat", 1, g}, uncolored{"kitty", 1, 0})
 	}
 	if err := f.SetTagGroup("gone", animals); err == nil {
 		t.Error("a missing tag was put in a group")
@@ -112,15 +112,15 @@ func TestSetTagGroup(t *testing.T) {
 	if _, err := f.RenameTag("cat", "kitty", true); err != nil {
 		t.Fatal(err)
 	}
-	f.wantTags(Tag{"kitty", 1, pets})
+	f.wantTags(uncolored{"kitty", 1, pets})
 	// Merged into one with a group, it does not.
-	if err := f.CreateTag("lion", animals); err != nil {
+	if err := f.CreateTag("lion", animals, AnyColor); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.RenameTag("kitty", "lion", true); err != nil {
 		t.Fatal(err)
 	}
-	f.wantTags(Tag{"lion", 1, animals})
+	f.wantTags(uncolored{"lion", 1, animals})
 }
 
 // A database of the first version keeps its tags as it is brought up to date.
@@ -142,7 +142,7 @@ func TestMigrateFromFirstVersion(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	f.wantTags(Tag{"cat", 1, 0})
+	f.wantTags(uncolored{"cat", 1, 0})
 	f.wantGroups()
 	if err := f.SetTagGroup("cat", f.group("Animals")); err != nil {
 		t.Fatal(err)

@@ -92,8 +92,8 @@ func TestTags(t *testing.T) {
 
 	// They come back from the file.
 	f.Close()
-	tags, err := f.Tags()
-	if err != nil || !slices.Equal(tags, []Tag{{"Cat", 2, 0}, {"猫 咪", 1, 0}}) {
+	tags, err := f.uncolored()
+	if err != nil || !slices.Equal(tags, []uncolored{{"Cat", 2, 0}, {"猫 咪", 1, 0}}) {
 		t.Fatalf("Tags() = %v, %v", tags, err)
 	}
 
@@ -101,7 +101,7 @@ func TestTags(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.want("pics/a.jpg", "Cat")
-	if tags, _ := f.Tags(); !slices.Equal(tags, []Tag{{"Cat", 2, 0}}) {
+	if tags, _ := f.uncolored(); !slices.Equal(tags, []uncolored{{"Cat", 2, 0}}) {
 		t.Fatalf("an unused tag stays: %v", tags)
 	}
 }
@@ -275,9 +275,27 @@ func TestExportXMP(t *testing.T) {
 	}
 }
 
-func (f *fixture) wantTags(tags ...Tag) {
+// uncolored is a Tag without its color, which is random.
+type uncolored struct {
+	Name         string
+	Count, Group int64
+}
+
+func (f *fixture) uncolored() ([]uncolored, error) {
+	tags, err := f.Tags()
+	var out []uncolored
+	for _, t := range tags {
+		if t.Color < 0 || t.Color > 0xffffff {
+			f.t.Errorf("%s has color %#x", t.Name, t.Color)
+		}
+		out = append(out, uncolored{t.Name, t.Count, t.Group})
+	}
+	return out, err
+}
+
+func (f *fixture) wantTags(tags ...uncolored) {
 	f.t.Helper()
-	got, err := f.Tags()
+	got, err := f.uncolored()
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -301,7 +319,7 @@ func TestRenameTag(t *testing.T) {
 	if got, err := f.RenameTag("big cat", "Big Cat", false); err != nil || got != (Renamed{Name: "Big Cat"}) {
 		t.Fatalf("change of case: %+v, %v", got, err)
 	}
-	f.wantTags(Tag{"Big Cat", 2, 0}, Tag{"pet", 1, 0})
+	f.wantTags(uncolored{"Big Cat", 2, 0}, uncolored{"pet", 1, 0})
 
 	for _, to := range []string{"", " ", "a\x00b", strings.Repeat("x", maxTagLength+1)} {
 		if _, err := f.RenameTag("pet", to, true); err == nil {
@@ -311,7 +329,7 @@ func TestRenameTag(t *testing.T) {
 	if _, err := f.RenameTag("gone", "new", false); err == nil {
 		t.Error("RenameTag of a missing tag succeeded")
 	}
-	f.wantTags(Tag{"Big Cat", 2, 0}, Tag{"pet", 1, 0})
+	f.wantTags(uncolored{"Big Cat", 2, 0}, uncolored{"pet", 1, 0})
 }
 
 func TestMergeTags(t *testing.T) {
@@ -327,12 +345,12 @@ func TestMergeTags(t *testing.T) {
 	if got, err := f.RenameTag("kitty", "CAT", false); err != nil || got != (Renamed{Name: "Cat", Conflict: true}) {
 		t.Fatalf("conflict: %+v, %v", got, err)
 	}
-	f.wantTags(Tag{"Cat", 1, 0}, Tag{"kitty", 2, 0})
+	f.wantTags(uncolored{"Cat", 1, 0}, uncolored{"kitty", 2, 0})
 
 	if got, err := f.RenameTag("kitty", "CAT", true); err != nil || got != (Renamed{Name: "Cat"}) {
 		t.Fatalf("merge: %+v, %v", got, err)
 	}
-	f.wantTags(Tag{"Cat", 2, 0})
+	f.wantTags(uncolored{"Cat", 2, 0})
 	f.want("pics/a.jpg", "Cat")
 	f.want("pics/b.jpg", "Cat")
 	rows, err := f.db.Query(context.Background(), "SELECT count(*) FROM image_tags WHERE origin = 'manual'")
@@ -350,11 +368,11 @@ func TestDeleteTag(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f.wantTags(Tag{"pet", 1, 0})
+	f.wantTags(uncolored{"pet", 1, 0})
 	f.want("pics/a.jpg", "pet")
 	f.want("pics/b.jpg")
 	f.add("pics/b.jpg", "cat")
-	f.wantTags(Tag{"cat", 1, 0}, Tag{"pet", 1, 0})
+	f.wantTags(uncolored{"cat", 1, 0}, uncolored{"pet", 1, 0})
 }
 
 func TestTagsOfImages(t *testing.T) {
@@ -383,7 +401,7 @@ func TestAddTags(t *testing.T) {
 	if _, err := f.AddTags([]string{a, b}, []string{"new", " "}); err == nil {
 		t.Fatal("an empty tag was added")
 	}
-	f.wantTags(Tag{"cat", 1, 0})
+	f.wantTags(uncolored{"cat", 1, 0})
 
 	got, err := f.AddTags([]string{a, f.path("pics/gone.jpg"), f.path("private/c.jpg"), b}, []string{"CAT", " big  dog "})
 	if err != nil || got.Tagged != 2 || !slices.Equal(got.Failed, []string{"gone.jpg", "c.jpg"}) || got.Error == "" {
@@ -391,5 +409,5 @@ func TestAddTags(t *testing.T) {
 	}
 	f.want("pics/a.jpg", "big dog", "cat")
 	f.want("pics/b.jpg", "big dog", "cat")
-	f.wantTags(Tag{"big dog", 2, 0}, Tag{"cat", 2, 0})
+	f.wantTags(uncolored{"big dog", 2, 0}, uncolored{"cat", 2, 0})
 }

@@ -1,15 +1,15 @@
-// The tags: the list of all of them, the editor of an image's, and the
-// export to XMP files.
+// The tags: the list of all of them, their colors, and the export to XMP
+// files.
 import { Tags, type ExportResult, type Group, type Image, type Tag } from "./mygo";
-import { byName, exportMessage, splitTags } from "./model";
+import { byName, exportMessage, hexOf, tagPalette, textOn } from "./model";
 import { el, errorText } from "./dom";
 import { messages } from "./locales";
 
 const section = document.querySelector<HTMLElement>("#tags")!;
-const suggestions = document.querySelector<HTMLDataListElement>("#tag-names")!;
 
 let known: Tag[] = [];
 let knownGroups: Group[] = [];
+let colors = new Map<string, number>();
 let selected: string | undefined;
 let open: (name: string) => void = () => {};
 let changed = () => {};
@@ -26,6 +26,19 @@ export const all = (): readonly Tag[] => known;
 
 /** groups returns every group of tags, as last read. */
 export const groups = (): readonly Group[] => knownGroups;
+
+/** colored gives e the color of the tag name. */
+export function colored<T extends HTMLElement>(e: T, name: string): T {
+  e.classList.add("tag-color");
+  paint(e, colors.get(name) ?? tagPalette[0]!);
+  return e;
+}
+
+/** paint gives e a color, and one to its text that can be read on it. */
+export function paint(e: HTMLElement, color: number) {
+  e.style.setProperty("--tag", hexOf(color));
+  e.style.setProperty("--tag-text", hexOf(textOn(color)));
+}
 
 /** refresh reads the tags and their groups again. */
 export async function refresh() {
@@ -46,6 +59,7 @@ export async function refresh() {
   if (sameGroups && sameTags) return;
   knownGroups = gotGroups;
   known = got;
+  colors = new Map(got.map((t) => [t.name, t.color]));
   if (!sameTags) render();
   changed();
 }
@@ -66,9 +80,9 @@ function render() {
   // Those no image has are for the dialog of tags, and to be suggested.
   const used = known.filter((t) => t.count > 0);
   section.hidden = used.length === 0;
-  const list = el("div", "tag-list");
+  const list = el("div", "tag-chips tag-list");
   for (const tag of used) {
-    const b = el("button", "tag-row");
+    const b = colored(el("button", "tag-chip"), tag.name);
     b.type = "button";
     b.setAttribute("aria-pressed", String(tag.name === selected));
     b.title = tag.name;
@@ -77,83 +91,15 @@ function render() {
     list.append(b);
   }
   section.replaceChildren(el("h2", "", messages.tags()), list);
-  suggestions.replaceChildren(
-    ...known.map((t) => {
-      const o = el("option");
-      o.value = t.name;
-      return o;
-    }),
-  );
 }
 
-/** editor shows the tags of image, to add to and remove from. */
-export function editor(image: Image): HTMLElement {
-  const root = el("section", "tag-editor");
-  const chips = el("div", "chips");
-  const form = el("form");
-  const input = el("input");
-  input.placeholder = messages.tagAddHint();
-  input.setAttribute("aria-label", messages.tagAddLabel());
-  input.setAttribute("list", suggestions.id);
-  input.autocomplete = "off";
-  const add = el("button", "secondary", messages.tagAdd());
-  form.append(input, add);
-  const problem = el("p", "bad");
-  problem.setAttribute("role", "alert");
-  problem.hidden = true;
-  root.append(el("h2", "", messages.tags()), chips, form, problem);
-
-  const show = (names: string[]) => {
-    chips.replaceChildren(
-      ...names.sort((a, b) => byName({ name: a }, { name: b })).map((name) => {
-        const chip = el("span", "chip");
-        const label = el("span", "label", name);
-        label.title = name;
-        const remove = el("button", "", "×");
-        remove.type = "button";
-        remove.title = remove.ariaLabel = messages.tagRemove(name);
-        remove.addEventListener("click", () => run(() => Tags.remove(image.path, name)));
-        chip.append(label, remove);
-        return chip;
-      }),
-    );
-    if (names.length === 0) chips.append(el("span", "muted", messages.tagsNone()));
-  };
-
-  // Changes run one after the other, so that the last answer is the last
-  // state.
-  let queue = Promise.resolve(true);
-  const run = (call: () => Promise<string[]>) =>
-    (queue = queue.then(async () => {
-      problem.hidden = true;
-      try {
-        show(await call());
-        return true;
-      } catch (err) {
-        problem.textContent = errorText(err);
-        problem.hidden = false;
-        return false;
-      } finally {
-        await refresh();
-      }
-    }));
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const names = splitTags(input.value);
-    input.value = "";
-    const failed: string[] = [];
-    for (const name of names) if (!(await run(() => Tags.add(image.path, name)))) failed.push(name);
-    // What failed comes back to be corrected, unless more was typed.
-    if (failed.length && !input.value) input.value = failed.join(", ");
-  });
-  void run(() => Tags.of(image.path));
-  return root;
-}
+// Whether the buttons that export show. They are hidden for now.
+const showExport = false;
 
 /** exportButton exports the tags of images, and tells how it went in status. */
 export function exportButton(images: Image[], status: HTMLElement): HTMLButtonElement {
   const b = el("button", "secondary export", messages.exportXMP());
+  b.hidden = !showExport;
   b.type = "button";
   b.title = messages.exportHint();
   b.addEventListener("click", async () => {

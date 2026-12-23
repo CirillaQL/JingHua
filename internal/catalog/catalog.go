@@ -62,6 +62,23 @@ var migrations = [][]string{
 		// put in a group by the user, not only typed at an image.
 		`ALTER TABLE tags ADD COLUMN kept INTEGER NOT NULL DEFAULT 0`,
 	},
+	{
+		// color is one of 12, by its number.
+		`ALTER TABLE tags ADD COLUMN color INTEGER NOT NULL DEFAULT 0`,
+		// The tags there are take the colors in turn, both shuffled.
+		`WITH RECURSIVE palette(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM palette WHERE n < 11),
+			colors AS MATERIALIZED (SELECT n, row_number() OVER (ORDER BY random()) - 1 AS turn FROM palette),
+			shuffled AS MATERIALIZED (SELECT id, (row_number() OVER (ORDER BY random()) - 1) % 12 AS turn FROM tags)
+			UPDATE tags SET color = colors.n FROM shuffled JOIN colors USING (turn) WHERE shuffled.id = tags.id`,
+	},
+	{
+		// color is any, as 0xRRGGBB.
+		`UPDATE tags SET color = CASE color
+			WHEN 0 THEN 0xffc3d5 WHEN 1 THEN 0xffc6ba WHEN 2 THEN 0xfdcda6 WHEN 3 THEN 0xebd69f
+			WHEN 4 THEN 0xd1dfa8 WHEN 5 THEN 0xb5e6be WHEN 6 THEN 0xa0e8d9 WHEN 7 THEN 0x9ce6f3
+			WHEN 8 THEN 0xabdfff WHEN 9 THEN 0xc4d6ff WHEN 10 THEN 0xdfcdff WHEN 11 THEN 0xf5c6ef
+			ELSE 0xc4d6ff END`,
+	},
 }
 
 const maxTagLength = 100
@@ -72,6 +89,8 @@ type Tag struct {
 	Count int64  `json:"count"`
 	// Group is the ID of the group it is in, 0 for none.
 	Group int64 `json:"group"`
+	// Color is its color, as 0xRRGGBB.
+	Color int64 `json:"color"`
 }
 
 // TagImages is the images that have a tag.
@@ -341,13 +360,13 @@ func (c *Catalog) Tags() ([]Tag, error) {
 		return nil, err
 	}
 	rows, err := c.db.Query(context.Background(),
-		"SELECT name, count(image_id), coalesce(group_id, 0) FROM tags LEFT JOIN image_tags ON tag_id = id GROUP BY id ORDER BY name")
+		"SELECT name, count(image_id), coalesce(group_id, 0), color FROM tags LEFT JOIN image_tags ON tag_id = id GROUP BY id ORDER BY name")
 	if err != nil {
 		return nil, err
 	}
 	tags := make([]Tag, 0, len(rows.Values))
 	for _, v := range rows.Values {
-		tags = append(tags, Tag{Name: v[0].(string), Count: v[1].(int64), Group: v[2].(int64)})
+		tags = append(tags, Tag{Name: v[0].(string), Count: v[1].(int64), Group: v[2].(int64), Color: v[3].(int64)})
 	}
 	return tags, nil
 }
@@ -483,7 +502,11 @@ func (c *Catalog) addTags(path string, names []string) (*record, error) {
 			}
 		}
 		for _, name := range names {
-			if _, err := tx.Execute("INSERT INTO tags (name) VALUES (?) ON CONFLICT DO NOTHING", name); err != nil {
+			color, err := newColor(tx, AnyColor)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Execute("INSERT INTO tags (name, color) VALUES (?, ?) ON CONFLICT DO NOTHING", name, color); err != nil {
 				return err
 			}
 			if _, err := tx.Execute(`INSERT INTO image_tags (image_id, tag_id, origin)

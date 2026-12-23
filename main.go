@@ -122,9 +122,15 @@ func (t *Tags) All() ([]catalog.Tag, error) {
 	return t.catalog.Tags()
 }
 
-// Create makes a tag that no image has yet, in group, or in none for 0.
-func (t *Tags) Create(name string, group int64) error {
-	return t.catalog.CreateTag(name, group)
+// Create makes a tag that no image has yet, in group, or in none for 0,
+// with a color, as 0xRRGGBB, or a random one for -1.
+func (t *Tags) Create(name string, group, color int64) error {
+	return t.catalog.CreateTag(name, group, color)
+}
+
+// SetColor gives the tag name a color, as 0xRRGGBB.
+func (t *Tags) SetColor(name string, color int64) error {
+	return t.catalog.SetTagColor(name, color)
 }
 
 // SetGroup puts the tag name in group, or in none for 0.

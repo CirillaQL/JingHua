@@ -7,6 +7,7 @@ import * as filter from "./filter";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
 import * as selecting from "./selection";
+import * as tagEditor from "./tageditor";
 import * as tagManager from "./tagmanager";
 import * as tags from "./tags";
 
@@ -175,6 +176,7 @@ async function tagChanged(from: string, to?: string) {
   await tags.refresh();
   filter.renamed(from, to);
   selecting.renamed(from, to);
+  tagEditor.renamed(from, to);
   await filter.refresh();
   if (selection?.kind !== "tag") return renderPanes();
   if (selection.name === from) {
@@ -261,9 +263,16 @@ export function redraw() {
 }
 
 export function init() {
-  tags.init((name) => void selectTag(name), selecting.showTags);
+  tags.init(
+    (name) => void selectTag(name),
+    () => {
+      selecting.showTags();
+      tagEditor.reload();
+      filter.redraw(); // in the colors of now
+    },
+  );
   tagManager.init(tagChanged);
-  filter.init(renderPanes);
+  filter.init(renderPanes, selecting.update);
   rightbar.init(() => void filter.refresh());
   selecting.init(async () => {
     await tags.refresh();
@@ -575,5 +584,5 @@ function showImage(image: Image, dir: string, tag?: string) {
   status.setAttribute("role", "status");
   const bar = el("header", "bar");
   bar.append(el("h1", "", messages.details()));
-  details.append(bar, list, tags.editor(image), tags.exportButton([image], status), status);
+  details.append(bar, list, tagEditor.editor(image), tags.exportButton([image], status), status);
 }

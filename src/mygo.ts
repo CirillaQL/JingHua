@@ -144,6 +144,8 @@ export interface Tag {
   count: number;
   /** Group is the ID of the group it is in, 0 for none. */
   group: number;
+  /** Color is its color, as 0xRRGGBB. */
+  color: number;
 }
 
 /** TagImages is the images that have a tag. */
@@ -228,8 +230,11 @@ export const Tags = {
   addToImages: bind<[string[], string[]], Tagged>("Tags.AddToImages", (paths: string[], names: string[]) => [paths, names]),
   /** All returns every tag. */
   all: bind<[], Tag[]>("Tags.All", () => []),
-  /** Create makes a tag that no image has yet, in group, or in none for 0. */
-  create: bind<[string, number], void>("Tags.Create", (name: string, group: number) => [name, group]),
+  /**
+   * Create makes a tag that no image has yet, in group, or in none for 0,
+   * with a color, as 0xRRGGBB, or a random one for -1.
+   */
+  create: bind<[string, number, number], void>("Tags.Create", (name: string, group: number, color: number) => [name, group, color]),
   /** CreateGroup makes a group without tags. */
   createGroup: bind<[string], Group>("Tags.CreateGroup", (name: string) => [name]),
   /** Delete takes the tag name off every image. */
@@ -262,6 +267,8 @@ export const Tags = {
   rename: bind<[string, string, boolean], Renamed>("Tags.Rename", (name: string, to: string, merge: boolean) => [name, to, merge]),
   /** RenameGroup gives the group id the name. */
   renameGroup: bind<[number, string], void>("Tags.RenameGroup", (id: number, name: string) => [id, name]),
+  /** SetColor gives the tag name a color, as 0xRRGGBB. */
+  setColor: bind<[string, number], void>("Tags.SetColor", (name: string, color: number) => [name, color]),
   /** SetGroup puts the tag name in group, or in none for 0. */
   setGroup: bind<[string, number], void>("Tags.SetGroup", (name: string, group: number) => [name, group]),
 } as const;

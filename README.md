@@ -30,11 +30,14 @@ index.html       页面
 src/
   main.ts        设置弹窗与访问授权
   browser.ts     三栏浏览
-  tags.ts        Tag 列表、编辑与导出
+  tags.ts        Tag 列表、颜色与导出
+  tagpicker.ts   选择要添加的 Tag：按分组点选或拖拽，列表和图片详情共用
+  tageditor.ts   图片详情：图片的 Tag，移除与添加
   rightbar.ts    右侧栏的展开与收起
-  selection.ts   图片多选；右侧栏：按分组点选或拖拽，批量添加 Tag
+  selection.ts   图片多选；右侧栏：批量添加 Tag
   filter.ts      右侧栏：按 Tag 筛选当前列表
-  tagmanager.ts  Tag 管理弹窗：按分组展示，新建、搜索、编辑、合并、删除
+  tagmanager.ts  Tag 管理弹窗：按分组展示，新建、搜索、编辑（名称、分组、颜色）、合并、删除
+  colorpicker.ts Tag 的选色：预设、随机，或用选色盘和 RGB 取任意颜色
   ai.ts          设置弹窗：AI 服务商
   dom.ts         创建元素等小工具
   i18n.ts        页面静态文字的翻译
@@ -92,10 +95,11 @@ macOS 请求文件夹权限时的说明不在词条里：英文在 `mygo.config.
 
 ## 图片信息的存储
 
-Tag 保存在用户数据目录的 `catalog.db`（SQLite），不修改图片。图片在应用外移动或改名后，
+Tag（及其分组、颜色）保存在用户数据目录的 `catalog.db`（SQLite），不修改图片。图片在应用外移动或改名后，
 按内容哈希找回。表结构只通过在 `internal/catalog/catalog.go` 的 `migrations` 末尾追加来升级。
 
 “导出 XMP”把 Tag 写到图片旁的 `<图片文件名>.xmp`（如 `a.jpg.xmp`），不覆盖其他软件生成的文件。
+按钮目前隐藏，恢复时把 `src/tags.ts` 的 `showExport` 改为 `true`。
 
 `mygo generate` 和 `mygo dev` 会先运行一遍 `main()`，所以 `App.Run` 之前不要写磁盘。
 

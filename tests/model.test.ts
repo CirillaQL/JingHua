@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { messagesIn } from "../src/locales";
-import { byFolder, byName, countTags, filterByTags, exportMessage, formatOf, folderIconURL, formatSize, groupTags, imageURL, inside, parentOf, rangeOf, sorted, splitTags, taggedMessage, thumbnailURL } from "../src/model";
+import { byFolder, byName, commonTags, contrast, countTags, filterByTags, exportMessage, formatOf, folderIconURL, formatSize, groupTags, hexOf, hsvToRGB, imageURL, inside, parentOf, parseHex, rangeOf, rgbToHSV, sorted, splitTags, taggedMessage, tagPalette, textOn, thumbnailURL } from "../src/model";
 
 const image = (name: string) => ({ path: `/p/${name}`, name, size: 1, modTime: "2026-01-02T03:04:05+01:00" });
 
@@ -148,4 +148,44 @@ test("groupTags orders the groups, with the tags of none last", () => {
     [0, "", "fox"],
   ]);
   expect(groupTags([], groups)).toEqual([]);
+});
+
+test("the page offers the colors that Go gives, each with a name", async () => {
+  const go = await Bun.file(`${import.meta.dir}/../internal/catalog/colors.go`).text();
+  const palette = /var Palette = .*?\{(.*?)\}/s.exec(go)![1]!;
+  expect([...palette.matchAll(/0x[\da-f]{6}/g)].map((m) => Number(m[0]))).toEqual([...tagPalette]);
+  for (const locale of ["en", "zh-Hans"]) {
+    const say = messagesIn(locale);
+    expect(new Set(tagPalette.map((_, i) => say.tagColorName(i))).size).toBe(tagPalette.length);
+  }
+});
+
+test("colors are read and written in hex", () => {
+  expect(hexOf(0x00ff0a)).toBe("#00ff0a");
+  expect(parseHex(" #00FF0a ")).toBe(0x00ff0a);
+  expect(parseHex("f80")).toBe(0xff8800);
+  for (const text of ["", "#", "12", "12345", "#gggggg", "1234567"]) expect(parseHex(text)).toBeUndefined();
+});
+
+test("colors go to hue, saturation and brightness, and back", () => {
+  expect(rgbToHSV(0xff0000)).toEqual({ h: 0, s: 1, v: 1 });
+  expect(rgbToHSV(0x0000ff)).toEqual({ h: 240, s: 1, v: 1 });
+  expect(rgbToHSV(0x000000)).toEqual({ h: 0, s: 0, v: 0 });
+  expect(hsvToRGB({ h: 120, s: 1, v: 1 })).toBe(0x00ff00);
+  for (let c = 0; c <= 0xffffff; c += 9973) expect(hsvToRGB(rgbToHSV(c))).toBe(c);
+});
+
+test("text can be read on any color", () => {
+  for (let c = 0; c <= 0xffffff; c += 9973) expect(contrast(textOn(c), c)).toBeGreaterThanOrEqual(4.5);
+  expect(textOn(0x000000)).toBe(0xffffff);
+  expect(contrast(0, 0xffffff)).toBeCloseTo(21);
+});
+
+test("common tags are those that every image has", () => {
+  const tagsOf = { a: ["cat", "dog", "fox"], b: ["dog", "cat"], c: ["cat"] };
+  expect([...commonTags(["a"], tagsOf)]).toEqual(["cat", "dog", "fox"]);
+  expect([...commonTags(["a", "b"], tagsOf)].sort()).toEqual(["cat", "dog"]);
+  expect([...commonTags(["a", "b", "c"], tagsOf)]).toEqual(["cat"]);
+  expect(commonTags(["a", "none"], tagsOf).size).toBe(0);
+  expect(commonTags([], tagsOf).size).toBe(0);
 });

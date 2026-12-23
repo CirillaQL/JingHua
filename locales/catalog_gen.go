@@ -831,18 +831,6 @@ func (msgs Messages) TagAddLabel() string {
 	return Catalog.Format(msgs.locale, "tagAddLabel", nil)
 }
 
-// TagAddHint says "Separate with commas"
-// in the language the app shows.
-func TagAddHint() string {
-	return i18n.Say(func(l string) string { return In(l).TagAddHint() })
-}
-
-// TagAddHint says "Separate with commas"
-// in the language of msgs.
-func (msgs Messages) TagAddHint() string {
-	return Catalog.Format(msgs.locale, "tagAddHint", nil)
-}
-
 // TagRemove says "Remove {name}"
 // in the language the app shows.
 func TagRemove(name string) string {
@@ -915,16 +903,16 @@ func (msgs Messages) TagPickHint() string {
 	return Catalog.Format(msgs.locale, "tagPickHint", nil)
 }
 
-// TagAllPicked says "All tags are picked."
+// TagChoicesNoMore says "No other tags to add. Click “+” to create one."
 // in the language the app shows.
-func TagAllPicked() string {
-	return i18n.Say(func(l string) string { return In(l).TagAllPicked() })
+func TagChoicesNoMore() string {
+	return i18n.Say(func(l string) string { return In(l).TagChoicesNoMore() })
 }
 
-// TagAllPicked says "All tags are picked."
+// TagChoicesNoMore says "No other tags to add. Click “+” to create one."
 // in the language of msgs.
-func (msgs Messages) TagAllPicked() string {
-	return Catalog.Format(msgs.locale, "tagAllPicked", nil)
+func (msgs Messages) TagChoicesNoMore() string {
+	return Catalog.Format(msgs.locale, "tagChoicesNoMore", nil)
 }
 
 // TagChoicesNone says "No tags yet. Click “+” to create one."
@@ -1261,6 +1249,78 @@ func TagGroup() string {
 // in the language of msgs.
 func (msgs Messages) TagGroup() string {
 	return Catalog.Format(msgs.locale, "tagGroup", nil)
+}
+
+// TagColor says "Color"
+// in the language the app shows.
+func TagColor() string {
+	return i18n.Say(func(l string) string { return In(l).TagColor() })
+}
+
+// TagColor says "Color"
+// in the language of msgs.
+func (msgs Messages) TagColor() string {
+	return Catalog.Format(msgs.locale, "tagColor", nil)
+}
+
+// TagColorRandom says "Random"
+// in the language the app shows.
+func TagColorRandom() string {
+	return i18n.Say(func(l string) string { return In(l).TagColorRandom() })
+}
+
+// TagColorRandom says "Random"
+// in the language of msgs.
+func (msgs Messages) TagColorRandom() string {
+	return Catalog.Format(msgs.locale, "tagColorRandom", nil)
+}
+
+// TagColorCustom says "Custom"
+// in the language the app shows.
+func TagColorCustom() string {
+	return i18n.Say(func(l string) string { return In(l).TagColorCustom() })
+}
+
+// TagColorCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) TagColorCustom() string {
+	return Catalog.Format(msgs.locale, "tagColorCustom", nil)
+}
+
+// ColorShade says "Saturation and brightness"
+// in the language the app shows.
+func ColorShade() string {
+	return i18n.Say(func(l string) string { return In(l).ColorShade() })
+}
+
+// ColorShade says "Saturation and brightness"
+// in the language of msgs.
+func (msgs Messages) ColorShade() string {
+	return Catalog.Format(msgs.locale, "colorShade", nil)
+}
+
+// ColorHue says "Hue"
+// in the language the app shows.
+func ColorHue() string {
+	return i18n.Say(func(l string) string { return In(l).ColorHue() })
+}
+
+// ColorHue says "Hue"
+// in the language of msgs.
+func (msgs Messages) ColorHue() string {
+	return Catalog.Format(msgs.locale, "colorHue", nil)
+}
+
+// TagColorName says "{color, plural, =0 {Rose} one {Red} =2 {Orange} =3 {Yellow} =4 {Lime} =5 {Green} =6 {Teal} =7 {Cyan} =8 {Sky} =9 {Blu…"
+// in the language the app shows.
+func TagColorName(color int) string {
+	return i18n.Say(func(l string) string { return In(l).TagColorName(color) })
+}
+
+// TagColorName says "{color, plural, =0 {Rose} one {Red} =2 {Orange} =3 {Yellow} =4 {Lime} =5 {Green} =6 {Teal} =7 {Cyan} =8 {Sky} =9 {Blu…"
+// in the language of msgs.
+func (msgs Messages) TagColorName(color int) string {
+	return Catalog.Format(msgs.locale, "tagColorName", map[string]any{"color": color})
 }
 
 // GroupNone says "Ungrouped"

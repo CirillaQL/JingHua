@@ -93,6 +93,71 @@ export function parentOf(path: string): string {
 /** TagMode is whether an image needs any of the tags selected, or all. */
 export type TagMode = "any" | "all";
 
+/** The colors that new tags get, as Palette in internal/catalog. A color is a
+ * number, 0xRRGGBB. */
+export const tagPalette: readonly number[] = [
+  0xffc3d5, 0xffc6ba, 0xfdcda6, 0xebd69f, 0xd1dfa8, 0xb5e6be,
+  0xa0e8d9, 0x9ce6f3, 0xabdfff, 0xc4d6ff, 0xdfcdff, 0xf5c6ef,
+];
+
+export const hexOf = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
+
+/** parseHex reads #rrggbb or #rgb, also without the #. */
+export function parseHex(text: string): number | undefined {
+  const digits = /^\s*#?([\da-f]{6}|[\da-f]{3})\s*$/i.exec(text)?.[1];
+  if (!digits) return undefined;
+  return parseInt(digits.length === 3 ? digits.replace(/./g, "$&$&") : digits, 16);
+}
+
+const channelsOf = (color: number) => [(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff] as const;
+const ofChannels = (channels: readonly number[]) => channels.reduce((all, c) => all * 256 + Math.round(c), 0);
+
+/** A color by its hue, in degrees, and its saturation and brightness, to 1. */
+export type HSV = { h: number; s: number; v: number };
+
+export function hsvToRGB({ h, s, v }: HSV): number {
+  const channel = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return 255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)));
+  };
+  return ofChannels([channel(5), channel(3), channel(1)]);
+}
+
+export function rgbToHSV(color: number): HSV {
+  const [r, g, b] = channelsOf(color);
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  let h = 0;
+  if (range) {
+    if (max === r) h = (g - b) / range;
+    else if (max === g) h = (b - r) / range + 2;
+    else h = (r - g) / range + 4;
+  }
+  return { h: (h * 60 + 360) % 360, s: max && range / max, v: max / 255 };
+}
+
+function luminance(color: number): number {
+  const [r, g, b] = channelsOf(color).map((c) => {
+    const x = c / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** contrast is that of WCAG, from 1 to 21; text needs 4.5. */
+export function contrast(a: number, b: number): number {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** textOn is the color of text on color: a dark shade of it where that can be
+ * read, or black or white. */
+export function textOn(color: number): number {
+  const shade = ofChannels(channelsOf(color).map((c) => c * 0.35));
+  if (contrast(shade, color) >= 4.5) return shade;
+  return contrast(0, color) >= contrast(0xffffff, color) ? 0 : 0xffffff;
+}
+
 /** filterByTags returns the images that have the tags selected; all of them
  * when none is. */
 export function filterByTags<T extends { path: string }>(
@@ -142,6 +207,17 @@ export function rangeOf(paths: string[], from: string, to: string): string[] {
 function firstOf(names: string[], say: Messages): string {
   const first = names.slice(0, 3).join(say.listSeparator());
   return names.length > 3 ? say.listMore(first, names.length - 3) : first;
+}
+
+/** commonTags returns the tags that each of the images at paths has. */
+export function commonTags(paths: Iterable<string>, tagsOf: Record<string, string[]>): Set<string> {
+  let common: Set<string> | undefined;
+  for (const path of paths) {
+    const own = tagsOf[path] ?? [];
+    common = new Set(common ? own.filter((name) => common!.has(name)) : own);
+    if (common.size === 0) break;
+  }
+  return common ?? new Set();
 }
 
 /** taggedMessage tells what tagging several images did. */

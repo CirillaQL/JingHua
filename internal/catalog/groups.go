@@ -78,8 +78,9 @@ func (c *Catalog) DeleteGroup(id int64) error {
 	return err
 }
 
-// CreateTag makes a tag that no image has yet, in group, or in none for 0.
-func (c *Catalog) CreateTag(name string, group int64) error {
+// CreateTag makes a tag that no image has yet, in group, or in none for 0,
+// with a color, or a random one for AnyColor.
+func (c *Catalog) CreateTag(name string, group, color int64) error {
 	return c.change(name, func(tx *sqlite.Tx, name string) error {
 		if err := groupExists(tx, group); err != nil {
 			return err
@@ -91,7 +92,11 @@ func (c *Catalog) CreateTag(name string, group int64) error {
 		if len(rows.Values) > 0 {
 			return errors.New(locales.ErrTagExists(rows.Values[0][0].(string)))
 		}
-		_, err = tx.Execute("INSERT INTO tags (name, group_id, kept) VALUES (?, nullif(?, 0), 1)", name, group)
+		color, err := newColor(tx, color)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Execute("INSERT INTO tags (name, group_id, color, kept) VALUES (?, nullif(?, 0), ?, 1)", name, group, color)
 		return err
 	})
 }

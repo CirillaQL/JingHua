@@ -1,10 +1,11 @@
 // What filters a list of images, in the sidebar at its right: for now, the
 // tags.
 import { Tags, type Image } from "./mygo";
-import { byName, countTags, filterByTags, type TagMode } from "./model";
+import { byName, commonTags, countTags, filterByTags, type TagMode } from "./model";
 import { el, errorText } from "./dom";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
+import { colored } from "./tags";
 
 const panel = document.querySelector<HTMLElement>("#filter")!;
 
@@ -17,9 +18,13 @@ let problem = "";
 const selected = new Set<string>();
 let mode: TagMode = "any";
 let changed = () => {};
+let loaded = () => {};
 
-export function init(onChange: () => void) {
+/** init sets what to do when the filter changes, and when the tags of the
+ * list's images were read. */
+export function init(onChange: typeof changed, onLoad: typeof loaded) {
   changed = onChange;
+  loaded = onLoad;
   render();
 }
 
@@ -48,6 +53,10 @@ export function apply(all: Image[]): Image[] {
   return filterByTags(all, tagsOf, selected, mode);
 }
 
+/** commonTagsOf returns the tags that each of the list's images at paths has,
+ * as last read. */
+export const commonTagsOf = (paths: Iterable<string>) => commonTags(paths, tagsOf);
+
 export const active = () => selected.size > 0;
 
 /** state changes when what apply returns may. */
@@ -75,6 +84,7 @@ export async function refresh() {
   tagsOf = got;
   problem = error;
   render();
+  loaded();
   if (active()) changed();
 }
 
@@ -144,7 +154,7 @@ function render() {
       else selected.delete(name);
       change();
     });
-    row.append(box, el("span", "label", name), el("span", "muted", String(count)));
+    row.append(box, colored(el("span", "label", name), name), el("span", "muted", String(count)));
     rows.append(row);
   }
 
