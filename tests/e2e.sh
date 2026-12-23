@@ -82,7 +82,7 @@ check "the three panes stand side by side" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.right <= b.left && b.right <= c.left })()"
 check "the panes fill the window, with nothing between them" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.left === 0 && a.right === b.left && b.right === c.left && c.right === innerWidth && [a, b, c].every(r => r.top === 0 && r.bottom === innerHeight) })()"
-flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
+flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select, textarea), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
 check "only what should be is round, and nothing casts a shadow" "$flat"
 round="[...document.querySelectorAll('button, .row')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "buttons and rows are round" "$round"
@@ -540,7 +540,7 @@ check "the settings open over the panes" \
 check "the settings fit in the window, below its controls" \
   "(() => { const r = $settings.getBoundingClientRect(); return r.top >= 44 && r.bottom <= innerHeight && r.left > 0 && r.right < innerWidth })()"
 check "the settings have the categories at the left, the panel at the right" \
-  "(() => { const [s, a, b] = ['#settings', '.categories', '.category-pane'].map(q => document.querySelector(q).getBoundingClientRect()); return a.left - s.left <= 1 && a.right === b.left && s.right - b.right <= 1 && a.height === b.height && [...document.querySelectorAll('.category')].map(c => c.textContent).join() === '访问授权,管理的文件夹,AI Provider' })()"
+  "(() => { const [s, a, b] = ['#settings', '.categories', '.category-pane'].map(q => document.querySelector(q).getBoundingClientRect()); return a.left - s.left <= 1 && a.right === b.left && s.right - b.right <= 1 && a.height === b.height && [...document.querySelectorAll('.category')].map(c => c.textContent).join() === '访问授权,管理的文件夹,AI Provider,提示词' })()"
 check "they open at the first category" \
   "document.querySelector('#category-title').textContent === '访问授权' && document.querySelector('#managed').offsetHeight === 0"
 check "nothing else is round in the settings, nor casts a shadow" "$flat"
@@ -578,7 +578,7 @@ click_model() { run "[...document.querySelectorAll('.model-option')].find(o => o
 press_key() { run "$model.dispatchEvent(new KeyboardEvent('keydown', {key: '$1', bubbles: true, cancelable: true}))"; }
 run "document.querySelector('#tab-ai').click()"
 check "the settings have the AI providers, none at first" "document.querySelector('#category-title').textContent === 'AI Provider' && $ai.offsetHeight > 0 && !!$ai.querySelector('.empty') && $flat"
-purposes="[...document.querySelectorAll('.purposes [role=tab]')].map(t => t.textContent + (t.ariaSelected === 'true' ? '*' : '')).join()"
+purposes="[...document.querySelectorAll('#ai .purposes [role=tab]')].map(t => t.textContent + (t.ariaSelected === 'true' ? '*' : '')).join()"
 check "a bar at the top tells what they are for" "$purposes === '图像反推*,图像编辑' && $ai.textContent.includes('用于图像反推') && document.querySelector('.purposes').getBoundingClientRect().bottom <= document.querySelector('.purpose').getBoundingClientRect().top"
 shot ai-none
 ai_press 添加服务商
@@ -664,6 +664,54 @@ ai_press 删除 Local
 check "deleting asks first" "!!document.querySelector('.provider .question') && document.querySelectorAll('.provider').length === 2"
 run "document.querySelector('.provider .danger').click()"
 check "then the one left is in use" "$providers === 'Mine*'"
+
+# The prompts.
+prompts="document.querySelector('#prompts')"
+prompt_list="[...document.querySelectorAll('.prompt')].map(p => p.querySelector('strong').textContent + (p.querySelector('input').checked ? '*' : '')).join()"
+write() { run "const f = document.querySelector('.prompt-form [name=$1]'); f.value = '$2'; f.dispatchEvent(new Event('input', {bubbles: true}))"; }
+prompt_press() { run "[...document.querySelectorAll('#prompts button')].filter(b => !'${2:-}' || b.closest('.prompt')?.textContent.includes('${2:-}')).find(b => b.textContent === '$1').click()"; }
+prompt_tabs="[...document.querySelectorAll('#prompts [role=tab]')].map(t => t.textContent + (t.ariaSelected === 'true' ? '*' : '')).join()"
+run "document.querySelector('#tab-prompts').click()"
+check "the settings have the prompts, none at first" "document.querySelector('#category-title').textContent === '提示词' && $prompts.offsetHeight > 0 && $ai.offsetHeight === 0 && $prompt_tabs === '图像反推*,图像编辑' && !!$prompts.querySelector('.empty') && $flat"
+prompt_press 新建提示词
+write name 详细描述
+prompt_press 保存
+check "one without text is refused, the name staying" "$prompts.querySelector('.error')?.textContent === '提示词内容不能为空' && document.querySelector('.prompt-form [name=name]').value === '详细描述'"
+write text '描述主体、\n背景和光线。'
+shot prompt-form
+check "the form is flat, the name of the text at its top" "$flat && (t => t.previousElementSibling.getBoundingClientRect().top - t.getBoundingClientRect().top < 10)(document.querySelector('.prompt-form textarea'))"
+prompt_press 保存
+check "one is saved, and in use" "$prompt_list === '详细描述*' && !$prompts.querySelector('.error') && document.querySelector('.prompt').textContent.includes('背景和光线。')"
+prompt_press 新建提示词
+write name 关键词
+write text 只输出关键词
+prompt_press 保存
+check "another is added, the first staying in use" "$prompt_list === '详细描述*,关键词'"
+run "document.querySelectorAll('.prompt input')[1].click()"
+check "another can be used, too" "$prompt_list === '详细描述,关键词*'"
+shot prompts
+run "document.querySelector('#prompts-edit').click()"
+check "those to edit images are apart" "$prompt_tabs === '图像反推,图像编辑*' && $prompt_list === '' && $prompts.textContent.includes('用于图像编辑')"
+prompt_press 新建提示词
+write name 去背景
+run "document.querySelector('#prompts-describe').click()"
+check "the first are there still" "$prompt_list === '详细描述,关键词*'"
+run "document.querySelector('#prompts-edit').click()"
+check "and what was being written, on return" "document.querySelector('.prompt-form [name=name]')?.value === '去背景'"
+write text 去掉背景
+prompt_press 保存
+check "it is saved there" "$prompt_list === '去背景*'"
+run "document.querySelector('#prompts-describe').click()"
+prompt_press 编辑 详细描述
+check "one is changed, its lines as they were" "document.querySelector('.prompt-form [name=text]').value === '描述主体、\n背景和光线。'"
+write name 详述
+prompt_press 保存
+check "under its new name" "$prompt_list === '详述,关键词*'"
+prompt_press 删除 关键词
+check "deleting one asks first" "document.querySelector('.prompt .question')?.textContent === '删除提示词“关键词”？此操作无法撤销。'"
+run "document.querySelector('.prompt .danger').click()"
+check "then the other is in use" "$prompt_list === '详述*'"
+grep -q '去掉背景' "$JINGHUA_DATA/prompts.json" && echo "ok    the prompts are in their file" || { echo "FAIL  the prompts are in their file"; failed=1; }
 run "document.querySelector('#tab-access').click()"
 run "document.querySelector('#settings-title').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}))"
 check "a press inside keeps the settings open" "$settings.open"
@@ -677,7 +725,7 @@ check "the page changes to English as the language does" \
   "document.documentElement.lang === 'en' && document.querySelector('#open-settings').textContent === 'Settings' && document.querySelector('.folder .status').textContent.includes('Read and write · 4 images')"
 check "the title of the category does too" "document.querySelector('#category-title').textContent === 'Access'"
 check "nothing in the settings stays Chinese" \
-  "!/\\p{Script=Han}/u.test([...document.querySelectorAll('#settings [data-t], #tag-manager [data-t], .manage-tags, #rightbar :is(h1, h2, h3, h4, .icon-button, button, .tagging .disclosure-body > p), #tag-manager .tag-group h3, #tag-manager button, .icon-button, #access .badge, #access .status, #access button, #summary, #ai :is(p, button)')].map(e => e.textContent + e.title).join())"
+  "!/\\p{Script=Han}/u.test([...document.querySelectorAll('#settings [data-t], #tag-manager [data-t], .manage-tags, #rightbar :is(h1, h2, h3, h4, .icon-button, button, .tagging .disclosure-body > p), #tag-manager .tag-group h3, #tag-manager button, .icon-button, #access .badge, #access .status, #access button, #summary, #ai :is(p, button), #prompts :is(p, .purposes button, #add-prompt)')].map(e => e.textContent + e.title).join())"
 shot settings-en
 run "document.querySelector('#close-settings').click()"
 check "the button closes the settings" "!$settings.open"

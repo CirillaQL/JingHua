@@ -19,6 +19,8 @@ main.go          应用：窗口，以及页面可调用的 Go 代码（Library�
 permissions.go   macOS 完全磁盘访问权限的检测与引导（Permissions）
 e2e.go           端到端测试入口（仅 -tags e2e 时编译）
 internal/
+  prompts/       提示词的保存，及其测试
+  atomicfile/    一步替换文件，避免写到一半
   ai/            AI 服务商的配置与连接测试，及其测试
   catalog/       图片信息（Tag）的 SQLite 数据库、XMP 导出，及其测试
   thumbnail/     缩略图的生成与缓存，及其测试
@@ -39,6 +41,8 @@ src/
   tagmanager.ts  Tag 管理弹窗：按分组展示，新建、搜索、编辑（名称、分组、颜色）、合并、删除
   colorpicker.ts Tag 的选色：预设、随机，或用选色盘和 RGB 取任意颜色
   ai.ts          设置弹窗：AI 服务商
+  prompts.ts     设置弹窗：提示词
+  purposes.ts    AI 服务商和提示词共用的用途导航：图像反推、图像编辑
   modelpicker.ts AI 服务商的模型：下拉多选，也可输入
   dom.ts         创建元素等小工具
   i18n.ts        页面静态文字的翻译

@@ -11,13 +11,13 @@ import (
 	"io/fs"
 	"net/url"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
 
+	"github.com/CirillaQL/JingHua/internal/atomicfile"
 	"github.com/CirillaQL/JingHua/locales"
 )
 
@@ -323,18 +323,5 @@ func (s *Store) save(purpose string, all Providers, lists map[string]Providers) 
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(s.file)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".ai-*.json")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err := errors.Join(err, tmp.Close()); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), s.file)
+	return atomicfile.Write(s.file, data)
 }

@@ -5,6 +5,7 @@ import * as browser from "./browser";
 import { closeOnBackdrop } from "./dom";
 import { translate } from "./i18n";
 import { messages } from "./locales";
+import * as prompts from "./prompts";
 import { Library, Permissions, type DiskAccess, type Folder } from "./mygo";
 
 // The app reads and writes pictures with one of two grants:
@@ -23,7 +24,7 @@ const showSettings = $<HTMLButtonElement>("#open-settings");
 const settings = $<HTMLDialogElement>("#settings");
 const panels = $("#panels");
 const categoryTitle = $("#category-title");
-const categories = [...document.querySelectorAll<HTMLButtonElement>("#settings [role=tab]")];
+const categories = [...document.querySelectorAll<HTMLButtonElement>("#settings .category")];
 const summary = $("#summary");
 const noticeBox = $("#notice");
 const errorBox = $("#error");
@@ -118,6 +119,7 @@ settings.addEventListener("close", () => main.prepend(errorBox));
 
 browser.init();
 void ai.init();
+void prompts.init();
 
 // ---- Rendering ----
 
@@ -300,6 +302,7 @@ onLocaleChange(async () => {
   showCategoryTitle();
   browser.redraw();
   ai.redraw();
+  prompts.redraw();
   render();
   await refreshAll();
   await showNotice();

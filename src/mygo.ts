@@ -101,6 +101,20 @@ export interface NestedImages {
   unread: number;
 }
 
+/** Prompt is a prompt; one without an ID is new. */
+export interface Prompt {
+  id: string;
+  name: string;
+  text: string;
+}
+
+/** Prompts are those for a purpose. */
+export interface Prompts {
+  /** Active is the ID of the one in use; empty only when there is none. */
+  active: string;
+  prompts: Prompt[];
+}
+
 /** Provider is an AI provider, without its API key. */
 export interface Provider {
   id: string;
@@ -291,6 +305,21 @@ export const AI = {
   save: bind<[string, Draft], Providers>("AI.Save", (purpose: string, draft: Draft) => [purpose, draft]),
   /** Use makes the provider id the one in use for purpose. */
   use: bind<[string, string], Providers>("AI.Use", (purpose: string, id: string) => [purpose, id]),
+} as const;
+
+/**
+ * Prompts manages the prompts for the AI models, each for a purpose, as the
+ * providers.
+ */
+export const Prompts = {
+  /** Delete deletes the prompt id. */
+  delete: bind<[string, string], Prompts>("Prompts.Delete", (purpose: string, id: string) => [purpose, id]),
+  /** List returns the prompts for purpose. */
+  list: bind<[string], Prompts>("Prompts.List", (purpose: string) => [purpose]),
+  /** Save adds a prompt, or changes the one with its ID. */
+  save: bind<[string, Prompt], Prompts>("Prompts.Save", (purpose: string, prompt: Prompt) => [purpose, prompt]),
+  /** Use makes the prompt id the one in use for purpose. */
+  use: bind<[string, string], Prompts>("Prompts.Use", (purpose: string, id: string) => [purpose, id]),
 } as const;
 
 /**

@@ -9,6 +9,7 @@ import (
 	"github.com/CirillaQL/JingHua/internal/ai"
 	"github.com/CirillaQL/JingHua/internal/catalog"
 	"github.com/CirillaQL/JingHua/internal/library"
+	"github.com/CirillaQL/JingHua/internal/prompts"
 	"github.com/CirillaQL/JingHua/internal/thumbnail"
 	"github.com/CirillaQL/JingHua/locales"
 	"github.com/egoist/mygo"
@@ -239,6 +240,32 @@ func (a *AI) Models(ctx context.Context, purpose string, draft ai.Draft) ([]stri
 	return a.store.Models(ctx, purpose, draft)
 }
 
+// Prompts manages the prompts for the AI models, each for a purpose, as the
+// providers.
+type Prompts struct {
+	store *prompts.Store
+}
+
+// List returns the prompts for purpose.
+func (p *Prompts) List(purpose string) (prompts.Prompts, error) {
+	return p.store.List(purpose)
+}
+
+// Save adds a prompt, or changes the one with its ID.
+func (p *Prompts) Save(purpose string, prompt prompts.Prompt) (prompts.Prompts, error) {
+	return p.store.Save(purpose, prompt)
+}
+
+// Use makes the prompt id the one in use for purpose.
+func (p *Prompts) Use(purpose, id string) (prompts.Prompts, error) {
+	return p.store.Use(purpose, id)
+}
+
+// Delete deletes the prompt id.
+func (p *Prompts) Delete(purpose, id string) (prompts.Prompts, error) {
+	return p.store.Delete(purpose, id)
+}
+
 // secrets keeps the API keys; the tests, which must leave the user's keychain
 // alone, replace it (e2e.go).
 var secrets ai.Secrets = mygo.Secrets
@@ -257,6 +284,7 @@ func main() {
 	mygo.Bind(&Library{store: store, catalog: cat})
 	mygo.Bind(&Tags{catalog: cat})
 	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets)})
+	mygo.Bind(&Prompts{store: prompts.New(filepath.Join(dir, "prompts.json"))})
 	mygo.Bind(Permissions{})
 	// The page shows images from local-image://localhost/?path=…, and their
 	// thumbnails from local-image://localhost/thumbnail?path=…, and the

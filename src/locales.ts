@@ -628,6 +628,62 @@ export interface Messages {
    */
   errTagInvalid(): string;
   /**
+   * `Prompts`
+   */
+  promptsTitle(): string;
+  /**
+   * `Prompts that describe your images. The one selected is in use.`
+   */
+  promptsDescribeIntro(): string;
+  /**
+   * `Prompts that edit your images. The one selected is in use.`
+   */
+  promptsEditIntro(): string;
+  /**
+   * `New Prompt`
+   */
+  promptAdd(): string;
+  /**
+   * `Edit Prompt`
+   */
+  promptEditTitle(): string;
+  /**
+   * `No prompts yet.`
+   */
+  promptsNone(): string;
+  /**
+   * `Click “New Prompt”, and write what the AI should do with your images.`
+   */
+  promptsNoneHint(): string;
+  /**
+   * `Prompt`
+   */
+  promptText(): string;
+  /**
+   * `What the AI should do with your images`
+   */
+  promptTextHint(): string;
+  /**
+   * `Delete the prompt “{name}”? This can’t be undone.`
+   */
+  promptDeleteConfirm(name: string): string;
+  /**
+   * `The prompt can’t be empty`
+   */
+  errPromptEmpty(): string;
+  /**
+   * `The prompt can’t be longer than {max, number} characters`
+   */
+  errPromptLong(max: number): string;
+  /**
+   * `This prompt no longer exists`
+   */
+  errPromptGone(): string;
+  /**
+   * `The prompts are damaged and can’t be read: {file}. Adding a prompt again backs them up in place.`
+   */
+  errPromptsCorrupt(file: string): string;
+  /**
    * `AI Provider`
    */
   aiTitle(): string;
@@ -979,6 +1035,20 @@ const catalog = createCatalog<Messages>({
     "errGroupGone": [],
     "errTagGone": [],
     "errTagInvalid": [],
+    "promptsTitle": [],
+    "promptsDescribeIntro": [],
+    "promptsEditIntro": [],
+    "promptAdd": [],
+    "promptEditTitle": [],
+    "promptsNone": [],
+    "promptsNoneHint": [],
+    "promptText": [],
+    "promptTextHint": [],
+    "promptDeleteConfirm": ["name"],
+    "errPromptEmpty": [],
+    "errPromptLong": ["max"],
+    "errPromptGone": [],
+    "errPromptsCorrupt": ["file"],
     "aiTitle": [],
     "aiPurpose": [],
     "aiDescribe": [],
@@ -1183,6 +1253,20 @@ const catalog = createCatalog<Messages>({
       "errGroupGone": "This group no longer exists",
       "errTagGone": "This tag no longer exists",
       "errTagInvalid": "The name has invalid characters",
+      "promptsTitle": "Prompts",
+      "promptsDescribeIntro": "Prompts that describe your images. The one selected is in use.",
+      "promptsEditIntro": "Prompts that edit your images. The one selected is in use.",
+      "promptAdd": "New Prompt",
+      "promptEditTitle": "Edit Prompt",
+      "promptsNone": "No prompts yet.",
+      "promptsNoneHint": "Click “New Prompt”, and write what the AI should do with your images.",
+      "promptText": "Prompt",
+      "promptTextHint": "What the AI should do with your images",
+      "promptDeleteConfirm": "Delete the prompt “{name}”? This can’t be undone.",
+      "errPromptEmpty": "The prompt can’t be empty",
+      "errPromptLong": "The prompt can’t be longer than {max, number} characters",
+      "errPromptGone": "This prompt no longer exists",
+      "errPromptsCorrupt": "The prompts are damaged and can’t be read: {file}. Adding a prompt again backs them up in place.",
       "aiTitle": "AI Provider",
       "aiPurpose": "Purpose",
       "aiDescribe": "Describe Images",
@@ -1386,6 +1470,20 @@ const catalog = createCatalog<Messages>({
       "errGroupGone": "这个分组已不存在",
       "errTagGone": "这个 Tag 已不存在",
       "errTagInvalid": "名称含有无效字符",
+      "promptsTitle": "提示词",
+      "promptsDescribeIntro": "管理用于图像反推的提示词。选中的一条为当前使用。",
+      "promptsEditIntro": "管理用于图像编辑的提示词。选中的一条为当前使用。",
+      "promptAdd": "新建提示词",
+      "promptEditTitle": "编辑提示词",
+      "promptsNone": "还没有提示词。",
+      "promptsNoneHint": "点击“新建提示词”，写下希望 AI 怎样处理图片。",
+      "promptText": "内容",
+      "promptTextHint": "希望 AI 怎样处理图片",
+      "promptDeleteConfirm": "删除提示词“{name}”？此操作无法撤销。",
+      "errPromptEmpty": "提示词内容不能为空",
+      "errPromptLong": "提示词内容不能超过 {max, number} 个字符",
+      "errPromptGone": "这条提示词已不存在",
+      "errPromptsCorrupt": "提示词文件已损坏，无法读取：{file}。重新添加提示词时会在原位置备份它。",
       "aiTitle": "AI Provider",
       "aiPurpose": "用途",
       "aiDescribe": "图像反推",

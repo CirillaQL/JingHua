@@ -1899,6 +1899,174 @@ func (msgs Messages) ErrTagInvalid() string {
 	return Catalog.Format(msgs.locale, "errTagInvalid", nil)
 }
 
+// PromptsTitle says "Prompts"
+// in the language the app shows.
+func PromptsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).PromptsTitle() })
+}
+
+// PromptsTitle says "Prompts"
+// in the language of msgs.
+func (msgs Messages) PromptsTitle() string {
+	return Catalog.Format(msgs.locale, "promptsTitle", nil)
+}
+
+// PromptsDescribeIntro says "Prompts that describe your images. The one selected is in use."
+// in the language the app shows.
+func PromptsDescribeIntro() string {
+	return i18n.Say(func(l string) string { return In(l).PromptsDescribeIntro() })
+}
+
+// PromptsDescribeIntro says "Prompts that describe your images. The one selected is in use."
+// in the language of msgs.
+func (msgs Messages) PromptsDescribeIntro() string {
+	return Catalog.Format(msgs.locale, "promptsDescribeIntro", nil)
+}
+
+// PromptsEditIntro says "Prompts that edit your images. The one selected is in use."
+// in the language the app shows.
+func PromptsEditIntro() string {
+	return i18n.Say(func(l string) string { return In(l).PromptsEditIntro() })
+}
+
+// PromptsEditIntro says "Prompts that edit your images. The one selected is in use."
+// in the language of msgs.
+func (msgs Messages) PromptsEditIntro() string {
+	return Catalog.Format(msgs.locale, "promptsEditIntro", nil)
+}
+
+// PromptAdd says "New Prompt"
+// in the language the app shows.
+func PromptAdd() string {
+	return i18n.Say(func(l string) string { return In(l).PromptAdd() })
+}
+
+// PromptAdd says "New Prompt"
+// in the language of msgs.
+func (msgs Messages) PromptAdd() string {
+	return Catalog.Format(msgs.locale, "promptAdd", nil)
+}
+
+// PromptEditTitle says "Edit Prompt"
+// in the language the app shows.
+func PromptEditTitle() string {
+	return i18n.Say(func(l string) string { return In(l).PromptEditTitle() })
+}
+
+// PromptEditTitle says "Edit Prompt"
+// in the language of msgs.
+func (msgs Messages) PromptEditTitle() string {
+	return Catalog.Format(msgs.locale, "promptEditTitle", nil)
+}
+
+// PromptsNone says "No prompts yet."
+// in the language the app shows.
+func PromptsNone() string {
+	return i18n.Say(func(l string) string { return In(l).PromptsNone() })
+}
+
+// PromptsNone says "No prompts yet."
+// in the language of msgs.
+func (msgs Messages) PromptsNone() string {
+	return Catalog.Format(msgs.locale, "promptsNone", nil)
+}
+
+// PromptsNoneHint says "Click “New Prompt”, and write what the AI should do with your images."
+// in the language the app shows.
+func PromptsNoneHint() string {
+	return i18n.Say(func(l string) string { return In(l).PromptsNoneHint() })
+}
+
+// PromptsNoneHint says "Click “New Prompt”, and write what the AI should do with your images."
+// in the language of msgs.
+func (msgs Messages) PromptsNoneHint() string {
+	return Catalog.Format(msgs.locale, "promptsNoneHint", nil)
+}
+
+// PromptText says "Prompt"
+// in the language the app shows.
+func PromptText() string {
+	return i18n.Say(func(l string) string { return In(l).PromptText() })
+}
+
+// PromptText says "Prompt"
+// in the language of msgs.
+func (msgs Messages) PromptText() string {
+	return Catalog.Format(msgs.locale, "promptText", nil)
+}
+
+// PromptTextHint says "What the AI should do with your images"
+// in the language the app shows.
+func PromptTextHint() string {
+	return i18n.Say(func(l string) string { return In(l).PromptTextHint() })
+}
+
+// PromptTextHint says "What the AI should do with your images"
+// in the language of msgs.
+func (msgs Messages) PromptTextHint() string {
+	return Catalog.Format(msgs.locale, "promptTextHint", nil)
+}
+
+// PromptDeleteConfirm says "Delete the prompt “{name}”? This can’t be undone."
+// in the language the app shows.
+func PromptDeleteConfirm(name string) string {
+	return i18n.Say(func(l string) string { return In(l).PromptDeleteConfirm(name) })
+}
+
+// PromptDeleteConfirm says "Delete the prompt “{name}”? This can’t be undone."
+// in the language of msgs.
+func (msgs Messages) PromptDeleteConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "promptDeleteConfirm", map[string]any{"name": name})
+}
+
+// ErrPromptEmpty says "The prompt can’t be empty"
+// in the language the app shows.
+func ErrPromptEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ErrPromptEmpty() })
+}
+
+// ErrPromptEmpty says "The prompt can’t be empty"
+// in the language of msgs.
+func (msgs Messages) ErrPromptEmpty() string {
+	return Catalog.Format(msgs.locale, "errPromptEmpty", nil)
+}
+
+// ErrPromptLong says "The prompt can’t be longer than {max, number} characters"
+// in the language the app shows.
+func ErrPromptLong(max int) string {
+	return i18n.Say(func(l string) string { return In(l).ErrPromptLong(max) })
+}
+
+// ErrPromptLong says "The prompt can’t be longer than {max, number} characters"
+// in the language of msgs.
+func (msgs Messages) ErrPromptLong(max int) string {
+	return Catalog.Format(msgs.locale, "errPromptLong", map[string]any{"max": max})
+}
+
+// ErrPromptGone says "This prompt no longer exists"
+// in the language the app shows.
+func ErrPromptGone() string {
+	return i18n.Say(func(l string) string { return In(l).ErrPromptGone() })
+}
+
+// ErrPromptGone says "This prompt no longer exists"
+// in the language of msgs.
+func (msgs Messages) ErrPromptGone() string {
+	return Catalog.Format(msgs.locale, "errPromptGone", nil)
+}
+
+// ErrPromptsCorrupt says "The prompts are damaged and can’t be read: {file}. Adding a prompt again backs them up in place."
+// in the language the app shows.
+func ErrPromptsCorrupt(file string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrPromptsCorrupt(file) })
+}
+
+// ErrPromptsCorrupt says "The prompts are damaged and can’t be read: {file}. Adding a prompt again backs them up in place."
+// in the language of msgs.
+func (msgs Messages) ErrPromptsCorrupt(file string) string {
+	return Catalog.Format(msgs.locale, "errPromptsCorrupt", map[string]any{"file": file})
+}
+
 // AiTitle says "AI Provider"
 // in the language the app shows.
 func AiTitle() string {

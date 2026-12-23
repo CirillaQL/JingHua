@@ -1,9 +1,11 @@
 // The settings of the AI providers: for each purpose, which there are, which
-// one is in use, and the form that sets one up. An API key only goes from here to Go, never back.
+// one is in use, and the form that sets one up. An API key only goes from here
+// to Go, never back.
 import { AI, type Draft, type Provider, type Providers } from "./mygo";
 import { el, errorText, icon } from "./dom";
 import { messages } from "./locales";
 import { modelPicker } from "./modelpicker";
+import { withTabs, type Purpose } from "./purposes";
 
 const panel = document.querySelector<HTMLElement>("#ai")!;
 
@@ -15,13 +17,12 @@ const kinds = {
 };
 type Kind = keyof typeof kinds;
 
-// What providers are for. Each has a list of its own, on a tab.
-const purposes = {
-  describe: { name: () => messages.aiDescribe(), intro: () => messages.aiDescribeIntro(), kinds: ["openai", "anthropic", "gemini"] },
+// What is said of the providers for each purpose, and the kinds that serve it.
+const purposes: Record<Purpose, { intro: () => string; kinds: Kind[] }> = {
+  describe: { intro: () => messages.aiDescribeIntro(), kinds: ["openai", "anthropic", "gemini"] },
   // Anthropic has no models that make images.
-  edit: { name: () => messages.aiEditImages(), intro: () => messages.aiEditImagesIntro(), kinds: ["openai", "gemini"] },
-} satisfies Record<string, { name: () => string; intro: () => string; kinds: Kind[] }>;
-type Purpose = keyof typeof purposes;
+  edit: { intro: () => messages.aiEditImagesIntro(), kinds: ["openai", "gemini"] },
+};
 
 let purpose: Purpose = "describe";
 let known: Providers = { active: "", providers: [] };
@@ -167,41 +168,10 @@ function render() {
     p.setAttribute("role", "alert");
     parts.splice(1, 0, p);
   }
-  const content = el("div", "purpose");
-  content.id = "ai-purpose";
-  content.setAttribute("role", "tabpanel");
-  content.setAttribute("aria-labelledby", `ai-${purpose}`);
-  content.append(...parts);
-  panel.replaceChildren(tabs(), content);
+  panel.replaceChildren(...withTabs("ai", purpose, (next) => void show(next), parts));
   if (draft) {
     showStatus();
   }
-}
-
-/** tabs is what the providers are for, to choose from. */
-function tabs(): HTMLElement {
-  const root = el("div", "purposes");
-  root.setAttribute("role", "tablist");
-  root.ariaLabel = messages.aiPurpose();
-  const all = Object.keys(purposes) as Purpose[];
-  all.forEach((name, i) => {
-    const tab = el("button", "", purposes[name].name());
-    tab.type = "button";
-    tab.id = `ai-${name}`;
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", "ai-purpose");
-    tab.ariaSelected = String(name === purpose);
-    tab.tabIndex = name === purpose ? 0 : -1;
-    tab.addEventListener("click", () => void show(name));
-    tab.addEventListener("keydown", (e) => {
-      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (!step) return;
-      e.preventDefault();
-      void show(all[(i + step + all.length) % all.length]!);
-    });
-    root.append(tab);
-  });
-  return root;
 }
 
 function head(): HTMLElement {
