@@ -735,6 +735,68 @@ shot image-en
 lang zh-Hans
 check "and back to Chinese" "document.querySelector('.details h1').textContent === '图片详情' && document.querySelectorAll('.chip').length === 1"
 
+# The versions of an image, in a folder of their own.
+{ cat resources/icon.png; echo versions; } >"$pics/sub/v.png"
+before=$(shasum <"$pics/sub/v.png")
+versions="[...document.querySelectorAll('.version')].map(v => v.querySelector('.label').textContent + (v.querySelector('.version-open').ariaCurrent === 'true' ? '*' : '') + (v.querySelector('.secondary') ? '' : '!')).join()"
+canvas="document.querySelector('.stage canvas')"
+tool() { run "[...document.querySelectorAll('.edit-tools button')].find(b => b.title === '$1' || b.textContent === '$1').click()"; }
+# drag_crop <from x> <from y> <to x> <to y>, in fractions of the image.
+drag_crop() { run "const c = $canvas, r = c.getBoundingClientRect(), fire = (type, x, y) => c.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 1, button: 0, clientX: r.left + x * r.width, clientY: r.top + y * r.height})); fire('pointerdown', $1, $2); fire('pointermove', $3, $4); fire('pointerup', $3, $4)"; }
+click_row empty
+open_image sub v.png
+check "an image never edited has no versions" "document.querySelector('.version-list').hidden && !!document.querySelector('#edit-image')"
+run "document.querySelector('#details .disclosure-toggle').ariaExpanded === 'true' || document.querySelector('#details .disclosure-toggle').click()"
+create_tags vertag
+pick_own vertag
+add_own
+check "it has a tag" "$own === 'vertag'"
+run "document.querySelector('#edit-image').click()"
+check "editing shows the image, with nothing to save yet" "$canvas?.width === 1024 && document.querySelector('#save-edit').disabled && document.querySelector('.edit-size').textContent === '1024 × 1024' && $flat"
+shot edit
+drag_crop 0.25 0.2 0.75 0.95
+check "a drag crops it" "document.querySelector('.edit-size').textContent.startsWith('512 × 7') && !document.querySelector('#save-edit').disabled"
+tool 向右旋转
+check "it is turned, the crop too" "/^7\d\d × 512$/.test(document.querySelector('.edit-size').textContent)"
+shot edit-crop
+tool 重置
+check "and as it was again" "document.querySelector('.edit-size').textContent === '1024 × 1024' && document.querySelector('#save-edit').disabled"
+run "document.querySelector('#cancel-edit').click()"
+check "canceling leaves the image" "document.querySelector('.stage img').naturalWidth === 1024 && !$canvas"
+[ "$(ls "$pics/sub")" = v.png ] && echo "ok    and makes no file" || { echo "FAIL  and makes no file"; failed=1; }
+run "document.querySelector('#edit-image').click()"
+check "it can be edited again" "$canvas?.width === 1024"
+drag_crop 0.25 0.02 0.75 0.98
+tool 向左旋转
+run "document.querySelector('#save-edit').click()"
+check "saved, the new version shows, with its size" "document.querySelector('.content h1').textContent === 'v_v1.png' && document.querySelector('.stage img').naturalHeight === 512"
+check "it is the current one, and tells what it was made of" "$versions === '原图,版本 1*!' && document.querySelectorAll('.version .muted')[0].textContent === '裁剪、旋转 · 基于原图'"
+check "it has the tags of the original" "$own === 'vertag' && [...document.querySelectorAll('#tags .tag-chip')].find(t => t.title === 'vertag').textContent === 'vertag1'"
+check "the versions are flat, and fit" "$flat && $round && document.querySelector('#details').scrollWidth <= document.querySelector('#details').clientWidth"
+shot versions
+[ "$(shasum <"$pics/sub/v.png")" = "$before" ] && [ -s "$pics/sub/v_v1.png" ] && echo "ok    the original is as it was, next to the new file" || { echo "FAIL  the original is as it was, next to the new file"; failed=1; }
+run "document.querySelector('.chip button').click()"
+check "a tag taken off it" "$own === ''"
+run "document.querySelectorAll('.version-open')[0].click()"
+check "stays on the original" "$own === 'vertag' && document.querySelector('.content h1').textContent === 'v.png' && $versions === '原图*,版本 1!'"
+touch "$pics/sub"
+{ cat resources/icon.png; echo other; } >"$pics/sub/other.png"
+run "window.dispatchEvent(new Event('focus'))"
+sleep 1
+check "one not current stays open as the window comes back" "document.querySelector('.content h1').textContent === 'v.png' && $versions === '原图*,版本 1!'"
+run "document.querySelector('#back').click()"
+check "a list has the current one only, with the number of versions" "$names === 'other.png,v_v1.png' && [...document.querySelectorAll('.tile .versions')].map(v => v.textContent).join() === '2'"
+shot versions-list
+click_tile v_v1.png
+check "it opens the current one" "$versions === '原图,版本 1*!'"
+run "document.querySelector('.version .secondary').click()"
+check "another can be made the current" "$versions === '原图!,版本 1*' && [...document.querySelectorAll('#tags .tag-chip')].some(t => t.title === 'vertag')"
+run "document.querySelector('#back').click()"
+check "which the list has then" "$names === 'other.png,v.png'"
+[ -s "$pics/sub/v_v1.png" ] && echo "ok    going back deletes nothing" || { echo "FAIL  going back deletes nothing"; failed=1; }
+rm "$pics/sub/"*.png
+click_row '图片 #1'
+
 check "nor are their thumbnails served" \
   "(await fetch('local-image://localhost/thumbnail?path=' + encodeURIComponent('$PWD/resources/icon.png'))).status === 403"
 check "nor the icons of other folders" \

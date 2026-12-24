@@ -47,6 +47,9 @@ type Image struct {
 	Name    string    `json:"name"`
 	Size    int64     `json:"size"`
 	ModTime time.Time `json:"modTime"`
+	// Versions is how many versions of it there are, when it stands for
+	// several. The catalog knows.
+	Versions int `json:"versions,omitempty"`
 }
 
 // Browse lists the subfolders and images directly in dir, which must be a

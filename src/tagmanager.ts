@@ -339,7 +339,7 @@ function tagEditor(tag: Tag): HTMLElement {
   }
   if (doing?.what === "deleteTag") {
     return ask(
-      messages.tagDeleteConfirm(tag.name, tag.count),
+      messages.tagDeleteConfirm(tag.name, tag.count + tag.others),
       action(messages.tagDelete(), "danger", () => void deleteTag(tag.name)),
     );
   }

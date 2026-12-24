@@ -388,7 +388,7 @@ button.category[aria-selected="true"] {
   color: var(--warn);
 }
 
-:is(.row, .chip, .category, .filter-tag, .tag-chip, .tag-group) .label {
+:is(.row, .chip, .category, .version, .filter-tag, .tag-chip, .tag-group) .label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -494,13 +494,70 @@ button.tile[aria-pressed="true"] {
   white-space: nowrap;
 }
 
+/* How many versions the image has, after its name. */
+.tile:has(.versions) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.tile > :is(img, .broken) {
+  grid-column: 1 / -1;
+}
+
+.tile .versions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+}
+
+.versions .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
 .stage {
   flex: 1;
   min-height: 0;
   display: flex;
 }
 
-.stage img {
+/* ---- Editing an image ---- */
+
+.stage.editing {
+  padding: 0 1rem 1rem;
+}
+
+.stage canvas {
+  touch-action: none;
+}
+
+.edit-tools {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 1rem 0.4rem;
+}
+
+.edit-tools > .secondary {
+  margin-left: 0.3rem;
+  padding-block: 0.15rem;
+  font-size: 0.82rem;
+}
+
+.edit-size {
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+
+.edit-hint {
+  flex: none;
+  padding: 0 1rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.stage :is(img, canvas) {
   margin: auto;
   max-width: 100%;
   max-height: 100%;
@@ -800,6 +857,68 @@ button.tag-color {
   margin: 0;
   padding: 0.9rem 0;
   border-top: 1px solid var(--line);
+}
+
+.details .version-list {
+  margin: 0;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.version-list :is(h2, .status) {
+  margin: 0 1rem 0.5rem;
+}
+
+.version {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 1rem 0.1rem 0.5rem;
+  font-size: 0.82rem;
+}
+
+.version > :not(.version-open) {
+  flex: none;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+button.version-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button.version-open:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+button.version-open[aria-current="true"] {
+  background: var(--selected);
+}
+
+.version-open img {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  object-fit: contain;
+}
+
+.version-open > span {
+  display: grid;
+  min-width: 0;
+}
+
+.version-open .label.muted {
+  font-size: 0.74rem;
+  white-space: normal;
 }
 
 /* The boxes of the tags to add have margins of their own. */

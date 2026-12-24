@@ -79,14 +79,37 @@ var migrations = [][]string{
 			WHEN 8 THEN 0xabdfff WHEN 9 THEN 0xc4d6ff WHEN 10 THEN 0xdfcdff WHEN 11 THEN 0xf5c6ef
 			ELSE 0xc4d6ff END`,
 	},
+	{
+		// The versions of an image are images of one group.
+		`CREATE TABLE version_groups (
+			id INTEGER PRIMARY KEY,
+			current_id INTEGER REFERENCES images(id) ON DELETE SET NULL
+		) STRICT`,
+		`ALTER TABLE images ADD COLUMN group_id INTEGER REFERENCES version_groups(id) ON DELETE SET NULL`,
+		// version_no is 0 for the original.
+		`ALTER TABLE images ADD COLUMN version_no INTEGER NOT NULL DEFAULT 0`,
+		// parent_id is the version it was made from.
+		`ALTER TABLE images ADD COLUMN parent_id INTEGER REFERENCES images(id) ON DELETE SET NULL`,
+		// edit_note is what was done to that one, as edit.Change.Kinds.
+		`ALTER TABLE images ADD COLUMN edit_note TEXT NOT NULL DEFAULT ''`,
+		`CREATE INDEX images_group ON images(group_id)`,
+	},
 }
+
+// shownImages are the images that stand for themselves: of the versions of
+// one, only the current.
+const shownImages = `(SELECT images.id, path FROM images LEFT JOIN version_groups ON version_groups.id = group_id
+	WHERE group_id IS NULL OR current_id = images.id)`
 
 const maxTagLength = 100
 
-// Tag is a tag and the number of images that have it, which may be none.
+// Tag is a tag and the number of images that have it, which may be none. An
+// image with several versions counts as its current one.
 type Tag struct {
 	Name  string `json:"name"`
 	Count int64  `json:"count"`
+	// Others is the number of versions not current that have it.
+	Others int64 `json:"others"`
 	// Group is the ID of the group it is in, 0 for none.
 	Group int64 `json:"group"`
 	// Color is its color, as 0xRRGGBB.
@@ -108,6 +131,7 @@ type record struct {
 	size    int64
 	modTime int64
 	hash    string
+	versioned
 }
 
 // Catalog is the database, which opens when first used: `mygo generate`
@@ -121,6 +145,8 @@ type Catalog struct {
 	// records has every row of images by path, so that Reconcile, which
 	// runs on every folder shown, seldom needs the database.
 	records map[string]*record
+	// current has the ID of the current version of each group.
+	current map[int64]int64
 }
 
 // New returns the catalog kept in file, of the images that store grants.
@@ -153,17 +179,17 @@ func (c *Catalog) open() error {
 	if err != nil {
 		return errors.New(locales.ErrCatalog(err.Error()))
 	}
-	records, err := prepare(db)
+	records, current, err := prepare(db)
 	if err != nil {
 		db.Close()
 		return errors.New(locales.ErrCatalog(err.Error()))
 	}
-	c.db, c.records = db, records
+	c.db, c.records, c.current = db, records, current
 	return nil
 }
 
 // prepare brings the database up to date and reads its images.
-func prepare(db *sqlite.DB) (map[string]*record, error) {
+func prepare(db *sqlite.DB) (map[string]*record, map[int64]int64, error) {
 	ctx := context.Background()
 	err := db.TransactionFunc(ctx, func(tx *sqlite.Tx) error {
 		rows, err := tx.Query("PRAGMA user_version")
@@ -188,25 +214,35 @@ func prepare(db *sqlite.DB) (map[string]*record, error) {
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	rows, err := db.Query(ctx, "SELECT id, path, size, mod_time, hash FROM images")
+	rows, err := db.Query(ctx, `SELECT id, path, size, mod_time, hash,
+		coalesce(group_id, 0), version_no, coalesce(parent_id, 0), edit_note FROM images`)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	records := make(map[string]*record, len(rows.Values))
 	for _, v := range rows.Values {
-		r := &record{id: v[0].(int64), path: v[1].(string), size: v[2].(int64), modTime: v[3].(int64), hash: v[4].(string)}
+		r := &record{id: v[0].(int64), path: v[1].(string), size: v[2].(int64), modTime: v[3].(int64), hash: v[4].(string),
+			versioned: versioned{group: v[5].(int64), number: v[6].(int64), parent: v[7].(int64), edit: v[8].(string)}}
 		records[r.path] = r
 	}
-	return records, nil
+	if rows, err = db.Query(ctx, "SELECT id, coalesce(current_id, 0) FROM version_groups"); err != nil {
+		return nil, nil, err
+	}
+	current := make(map[int64]int64, len(rows.Values))
+	for _, v := range rows.Values {
+		current[v[0].(int64)] = v[1].(int64)
+	}
+	return records, current, nil
 }
 
 // ---- Images ----
 
 // Reconcile matches images, as found on disk now, with what is recorded:
-// one edited in place keeps its record, and one moved or renamed takes the
-// record of the missing file with the same content.
+// one edited in place keeps its record, but is no longer a version of the
+// image it was one of, and one moved or renamed takes the record of the
+// missing file with the same content.
 func (c *Catalog) Reconcile(images []library.Image) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -238,6 +274,11 @@ func (c *Catalog) reconcile(images []library.Image) error {
 			hash, err := hashFile(image.Path)
 			if err != nil {
 				continue // unreadable now: the next time will tell
+			}
+			if hash != r.hash {
+				if err := c.leave(r); err != nil {
+					return err
+				}
 			}
 			if err := c.update(r, image, hash); err != nil {
 				return err
@@ -287,17 +328,24 @@ func (c *Catalog) adopt(r *record, image library.Image) error {
 	if c.store.Online(r.path) {
 		return c.update(r, image, r.hash)
 	}
-	n := &record{path: image.Path, size: image.Size, modTime: image.ModTime.UnixNano(), hash: r.hash}
+	n := &record{path: image.Path, size: image.Size, modTime: image.ModTime.UnixNano(), hash: r.hash, versioned: r.versioned}
+	current := n.group != 0 && c.current[n.group] == r.id
 	err := c.db.TransactionFunc(context.Background(), func(tx *sqlite.Tx) error {
 		if err := insert(tx, n); err != nil {
 			return err
 		}
 		_, err := tx.Execute(`INSERT INTO image_tags (image_id, tag_id, origin)
 			SELECT ?, tag_id, origin FROM image_tags WHERE image_id = ?`, n.id, r.id)
+		if err == nil && current {
+			err = setCurrent(tx, n)
+		}
 		return err
 	})
 	if err != nil {
 		return err
+	}
+	if current {
+		c.current[n.group] = n.id
 	}
 	c.records[n.path] = n
 	return nil
@@ -317,7 +365,9 @@ func (c *Catalog) update(r *record, image library.Image, hash string) error {
 }
 
 func insert(tx *sqlite.Tx, r *record) error {
-	res, err := tx.Execute("INSERT INTO images (path, size, mod_time, hash) VALUES (?, ?, ?, ?)", r.path, r.size, r.modTime, r.hash)
+	res, err := tx.Execute(`INSERT INTO images (path, size, mod_time, hash, group_id, version_no, parent_id, edit_note)
+		VALUES (?, ?, ?, ?, nullif(?, 0), ?, nullif(?, 0), ?)`,
+		r.path, r.size, r.modTime, r.hash, r.group, r.number, r.parent, r.edit)
 	r.id = res.LastInsertID
 	return err
 }
@@ -360,13 +410,16 @@ func (c *Catalog) Tags() ([]Tag, error) {
 		return nil, err
 	}
 	rows, err := c.db.Query(context.Background(),
-		"SELECT name, count(image_id), coalesce(group_id, 0), color FROM tags LEFT JOIN image_tags ON tag_id = id GROUP BY id ORDER BY name")
+		`SELECT name, count(shown.id), count(image_id) - count(shown.id), coalesce(group_id, 0), color FROM tags
+			LEFT JOIN image_tags ON tag_id = tags.id
+			LEFT JOIN `+shownImages+` AS shown ON shown.id = image_id
+			GROUP BY tags.id ORDER BY name`)
 	if err != nil {
 		return nil, err
 	}
 	tags := make([]Tag, 0, len(rows.Values))
 	for _, v := range rows.Values {
-		tags = append(tags, Tag{Name: v[0].(string), Count: v[1].(int64), Group: v[2].(int64), Color: v[3].(int64)})
+		tags = append(tags, Tag{Name: v[0].(string), Count: v[1].(int64), Others: v[2].(int64), Group: v[3].(int64), Color: v[4].(int64)})
 	}
 	return tags, nil
 }
@@ -636,7 +689,7 @@ func deleteTag(tx *sqlite.Tx, id any) error {
 }
 
 // TagImages returns the images that have the tag name, from every granted
-// folder.
+// folder. Of the versions of an image, only the current one counts.
 func (c *Catalog) TagImages(name string) (TagImages, error) {
 	paths, err := c.tagPaths(name)
 	if err != nil {
@@ -651,6 +704,9 @@ func (c *Catalog) TagImages(name string) (TagImages, error) {
 		}
 		out.Images = append(out.Images, image)
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.countVersions(out.Images)
 	return out, nil
 }
 
@@ -661,8 +717,8 @@ func (c *Catalog) tagPaths(name string) ([]string, error) {
 	if err := c.open(); err != nil {
 		return nil, err
 	}
-	rows, err := c.db.Query(context.Background(), `SELECT path FROM images
-		JOIN image_tags ON image_id = images.id JOIN tags ON tags.id = tag_id
+	rows, err := c.db.Query(context.Background(), `SELECT path FROM `+shownImages+` AS shown
+		JOIN image_tags ON image_id = shown.id JOIN tags ON tags.id = tag_id
 		WHERE name = ? ORDER BY path`, name)
 	var paths []string
 	for _, v := range rows.Values {

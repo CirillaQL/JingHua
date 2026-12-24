@@ -8,6 +8,7 @@ import (
 
 	"github.com/CirillaQL/JingHua/internal/ai"
 	"github.com/CirillaQL/JingHua/internal/catalog"
+	"github.com/CirillaQL/JingHua/internal/edit"
 	"github.com/CirillaQL/JingHua/internal/library"
 	"github.com/CirillaQL/JingHua/internal/prompts"
 	"github.com/CirillaQL/JingHua/internal/thumbnail"
@@ -43,11 +44,7 @@ func (l *Library) Browse(path string) (library.Listing, error) {
 	if err != nil {
 		return listing, err
 	}
-	// Images moved here take their tags along. Without the catalog, the
-	// folder still shows; the calls of Tags tell what is wrong.
-	if err := l.catalog.Reconcile(listing.Images); err != nil {
-		log.Print(err)
-	}
+	listing.Images = l.known(listing.Images)
 	return listing, nil
 }
 
@@ -64,11 +61,22 @@ func (l *Library) BrowseNested(ctx context.Context, path string) (library.Nested
 	if err != nil {
 		return nested, err
 	}
-	// As in Browse.
-	if err := l.catalog.Reconcile(nested.Images); err != nil {
+	nested.Images = l.known(nested.Images)
+	return nested, nil
+}
+
+// known matches images with what is recorded, and returns them with one for
+// all versions of an image. Those moved take their tags along. Without the
+// catalog, all still show; the calls of Tags tell what is wrong.
+func (l *Library) known(images []library.Image) []library.Image {
+	err := l.catalog.Reconcile(images)
+	if err == nil {
+		images, err = l.catalog.Collapse(images)
+	}
+	if err != nil {
 		log.Print(err)
 	}
-	return nested, nil
+	return images
 }
 
 // Notice says, for the user, that the saved list of folders could not be
@@ -208,6 +216,31 @@ func (t *Tags) ExportXMP(paths []string) (catalog.ExportResult, error) {
 	return t.catalog.ExportXMP(paths)
 }
 
+// Versions manages the versions of images: the original, and those made by
+// editing here, each a file of its own next to it.
+type Versions struct {
+	catalog *catalog.Catalog
+}
+
+// Of returns the versions of the image at path, itself too. An image never
+// edited has none.
+func (v *Versions) Of(path string) ([]catalog.Version, error) {
+	return v.catalog.Versions(path)
+}
+
+// Use makes the image at path the current one of its versions, which stands
+// for them all. No file changes.
+func (v *Versions) Use(path string) error {
+	return v.catalog.UseVersion(path)
+}
+
+// Edit saves image, changed, as a new version, which becomes the current one,
+// in a new file in the same folder. It returns that. It fails if the file is
+// no longer as image tells.
+func (v *Versions) Edit(image library.Image, change edit.Change) (library.Image, error) {
+	return v.catalog.Edit(image, change)
+}
+
 // AI manages the AI providers, each for a purpose: "describe" or "edit"
 // images.
 type AI struct {
@@ -283,6 +316,7 @@ func main() {
 	cat := catalog.New(filepath.Join(dir, "catalog.db"), store)
 	mygo.Bind(&Library{store: store, catalog: cat})
 	mygo.Bind(&Tags{catalog: cat})
+	mygo.Bind(&Versions{catalog: cat})
 	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets)})
 	mygo.Bind(&Prompts{store: prompts.New(filepath.Join(dir, "prompts.json"))})
 	mygo.Bind(Permissions{})

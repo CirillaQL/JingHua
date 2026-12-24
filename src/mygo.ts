@@ -5,6 +5,30 @@ import { bind } from "mygo-runtime";
 // ---- Types ----
 
 /**
+ * Change is what to do to an image as it shows, in this order: mirror it,
+ * turn it, crop it.
+ */
+export interface Change {
+  /** Flip mirrors the image, left to right. */
+  flip: boolean;
+  /** Turns is how many quarter turns clockwise to make. */
+  turns: number;
+  /** Crop is the part to keep, of the image already turned. */
+  crop: Crop;
+}
+
+/**
+ * Crop is a part of an image, in fractions of its width and height. All of it
+ * is 0, 0, 1, 1.
+ */
+export interface Crop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
  * DiskAccess is whether the app has Full Disk Access, which lets it read
  * the folders macOS protects (Desktop, Documents, Downloads, removable and
  * network volumes, other apps' data) without asking for each.
@@ -85,6 +109,11 @@ export interface Image {
   name: string;
   size: number;
   modTime: string;
+  /**
+   * Versions is how many versions of it there are, when it stands for
+   * several. The catalog knows.
+   */
+  versions?: number;
 }
 
 /** Listing is what a folder holds directly. */
@@ -152,10 +181,15 @@ export interface Subfolder {
   name: string;
 }
 
-/** Tag is a tag and the number of images that have it, which may be none. */
+/**
+ * Tag is a tag and the number of images that have it, which may be none. An
+ * image with several versions counts as its current one.
+ */
 export interface Tag {
   name: string;
   count: number;
+  /** Others is the number of versions not current that have it. */
+  others: number;
   /** Group is the ID of the group it is in, 0 for none. */
   group: number;
   /** Color is its color, as 0xRRGGBB. */
@@ -182,6 +216,22 @@ export interface Tagged {
    */
   failed: string[];
   error?: string;
+}
+
+/** Version is one of the versions of an image, each a file of its own. */
+export interface Version {
+  image: Image;
+  /** Number is 0 for the original. */
+  number: number;
+  /** Current tells the one that stands for all of them in lists. */
+  current: boolean;
+  /** From is the number of the version it was made from, -1 for none. */
+  from: number;
+  /**
+   * Edit is what was done to that: "crop", "rotate" and "flip", with
+   * commas between.
+   */
+  edit: string;
 }
 
 // ---- Services ----
@@ -285,6 +335,29 @@ export const Tags = {
   setColor: bind<[string, number], void>("Tags.SetColor", (name: string, color: number) => [name, color]),
   /** SetGroup puts the tag name in group, or in none for 0. */
   setGroup: bind<[string, number], void>("Tags.SetGroup", (name: string, group: number) => [name, group]),
+} as const;
+
+/**
+ * Versions manages the versions of images: the original, and those made by
+ * editing here, each a file of its own next to it.
+ */
+export const Versions = {
+  /**
+   * Edit saves image, changed, as a new version, which becomes the current one,
+   * in a new file in the same folder. It returns that. It fails if the file is
+   * no longer as image tells.
+   */
+  edit: bind<[Image, Change], Image>("Versions.Edit", (image: Image, change: Change) => [image, change]),
+  /**
+   * Of returns the versions of the image at path, itself too. An image never
+   * edited has none.
+   */
+  of: bind<[string], Version[]>("Versions.Of", (path: string) => [path]),
+  /**
+   * Use makes the image at path the current one of its versions, which stands
+   * for them all. No file changes.
+   */
+  use: bind<[string], void>("Versions.Use", (path: string) => [path]),
 } as const;
 
 /**

@@ -3,6 +3,7 @@
 import { Library, Tags, type Folder, type Image, type Listing, type TagImages } from "./mygo";
 import { byFolder, byName, folderIconURL, formatOf, formatSize, imageURL, inside, parentOf, sorted, thumbnailURL } from "./model";
 import { el, errorText, icon } from "./dom";
+import * as editing from "./editor";
 import * as filter from "./filter";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
@@ -10,6 +11,7 @@ import * as selecting from "./selection";
 import * as tagEditor from "./tageditor";
 import * as tagManager from "./tagmanager";
 import * as tags from "./tags";
+import * as versions from "./versions";
 
 type Selection =
   | { kind: "folder"; path: string }
@@ -244,7 +246,9 @@ export async function setRoots(folders: Folder[]) {
   // The image selected may have been edited, or be gone.
   if (selection?.kind === "image") {
     const { dir, image, tag } = selection;
-    const now = imagesOf(dir)?.find((i) => i.path === image.path);
+    // A list has only the current one of several versions.
+    const now = imagesOf(dir)?.find((i) => i.path === image.path) ?? (await versions.find(image.path));
+    if (selection.kind !== "image" || selection.image !== image) return; // another opened meanwhile
     if (now) selection = { kind: "image", image: now, dir, tag };
     else if (tag) return selectTag(tag);
     else selection = { kind: "folder", path: dir };
@@ -531,6 +535,12 @@ function showGrid(head: HTMLElement, images: Image[], open: (image: Image) => vo
     img.addEventListener("error", () => img.replaceWith(el("span", "broken", messages.noPreview())));
     img.src = thumbnailURL(image);
     tile.append(img, el("span", "name", image.name));
+    if (image.versions) {
+      const badge = el("span", "versions muted");
+      badge.title = messages.versionCount(image.versions);
+      badge.append(icon("versions"), String(image.versions));
+      tile.append(badge);
+    }
     selecting.mark(tile, image, () => open(image));
     grid.append(tile);
   }
@@ -554,6 +564,20 @@ function showImage(image: Image, dir: string, tag?: string) {
   back.id = "back";
   back.addEventListener("click", () => void (tag === undefined ? selectFolder(dir) : selectTag(tag)));
   head.append(back, el("h1", "", image.name));
+  if (editing.canEdit(image)) {
+    const edit = el("button", "secondary", messages.edit());
+    edit.type = "button";
+    edit.id = "edit-image";
+    edit.addEventListener("click", () => {
+      const saved = async (version: Image) => {
+        if (selection?.kind === "image" && selection.image === image) selectImage(version, dir, tag);
+        await load(dir);
+        renderPanes(); // the list, if that shows now
+      };
+      content.replaceChildren(...editing.editor(image, saved, () => content.replaceChildren(head, stage)));
+    });
+    head.append(edit);
+  }
 
   const dimensions = el("dd", "", messages.loading());
   dimensions.id = "dimensions";
@@ -584,5 +608,14 @@ function showImage(image: Image, dir: string, tag?: string) {
   status.setAttribute("role", "status");
   const bar = el("header", "bar");
   bar.append(el("h1", "", messages.details()));
-  details.append(bar, list, tagEditor.editor(image), tags.exportButton([image], status), status);
+  const others = versions.list(image, {
+    open: (version) => selectImage(version, dir, tag),
+    // The one its list has, to go back to.
+    loaded: (current) => (lastImage = current.path),
+    changed: async () => {
+      await tags.refresh();
+      await load(dir);
+    },
+  });
+  details.append(bar, list, others, tagEditor.editor(image), tags.exportButton([image], status), status);
 }

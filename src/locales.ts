@@ -871,6 +871,108 @@ export interface Messages {
    * `The server’s answer isn’t a list of models: check the API type and the base URL`
    */
   errAIAnswer(): string;
+  /**
+   * `Edit`
+   */
+  edit(): string;
+  /**
+   * `Rotate Left`
+   */
+  editRotateLeft(): string;
+  /**
+   * `Rotate Right`
+   */
+  editRotateRight(): string;
+  /**
+   * `Flip Horizontal`
+   */
+  editFlipHorizontal(): string;
+  /**
+   * `Flip Vertical`
+   */
+  editFlipVertical(): string;
+  /**
+   * `Reset`
+   */
+  editReset(): string;
+  /**
+   * `Save as New Version`
+   */
+  editSave(): string;
+  /**
+   * `Saving…`
+   */
+  editSaving(): string;
+  /**
+   * `Drag on the image to crop it. The result is saved as a new file in the same folder; this one stays as it is.`
+   */
+  editHint(): string;
+  /**
+   * `Versions`
+   */
+  versions(): string;
+  /**
+   * `{count, plural, one {# version} other {# versions}}`
+   */
+  versionCount(count: number): string;
+  /**
+   * `Original`
+   */
+  versionOriginal(): string;
+  /**
+   * `Version {number, number}`
+   */
+  versionNumber(number: number): string;
+  /**
+   * `Current`
+   */
+  versionCurrent(): string;
+  /**
+   * `Make Current`
+   */
+  versionUse(): string;
+  /**
+   * `Show this version in lists. No file is changed.`
+   */
+  versionUseHint(): string;
+  /**
+   * name is versionOriginal or versionNumber: what the version was made from.
+   *
+   * `from {name}`
+   */
+  versionFrom(name: string): string;
+  /**
+   * `Cropped`
+   */
+  versionCrop(): string;
+  /**
+   * `Rotated`
+   */
+  versionRotate(): string;
+  /**
+   * `Flipped`
+   */
+  versionFlip(): string;
+  /**
+   * `The image was changed by another program meanwhile. Please open it again`
+   */
+  errImageChanged(): string;
+  /**
+   * `Only JPEG and still PNG images can be edited`
+   */
+  errEditFormat(): string;
+  /**
+   * `The image is too large to edit`
+   */
+  errEditLarge(): string;
+  /**
+   * `The new version can’t be saved in the image’s folder: {reason}`
+   */
+  errVersionWrite(reason: string): string;
+  /**
+   * `This version no longer exists`
+   */
+  errVersionGone(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -1096,6 +1198,31 @@ const catalog = createCatalog<Messages>({
     "errAIDenied": ["status"],
     "errAIStatus": ["status"],
     "errAIAnswer": [],
+    "edit": [],
+    "editRotateLeft": [],
+    "editRotateRight": [],
+    "editFlipHorizontal": [],
+    "editFlipVertical": [],
+    "editReset": [],
+    "editSave": [],
+    "editSaving": [],
+    "editHint": [],
+    "versions": [],
+    "versionCount": ["count"],
+    "versionOriginal": [],
+    "versionNumber": ["number"],
+    "versionCurrent": [],
+    "versionUse": [],
+    "versionUseHint": [],
+    "versionFrom": ["name"],
+    "versionCrop": [],
+    "versionRotate": [],
+    "versionFlip": [],
+    "errImageChanged": [],
+    "errEditFormat": [],
+    "errEditLarge": [],
+    "errVersionWrite": ["reason"],
+    "errVersionGone": [],
   },
   messages: {
     "en": {
@@ -1314,6 +1441,31 @@ const catalog = createCatalog<Messages>({
       "errAIDenied": "The API key isn’t valid or lacks permission ({status})",
       "errAIStatus": "The server answered with an error ({status}): check the base URL",
       "errAIAnswer": "The server’s answer isn’t a list of models: check the API type and the base URL",
+      "edit": "Edit",
+      "editRotateLeft": "Rotate Left",
+      "editRotateRight": "Rotate Right",
+      "editFlipHorizontal": "Flip Horizontal",
+      "editFlipVertical": "Flip Vertical",
+      "editReset": "Reset",
+      "editSave": "Save as New Version",
+      "editSaving": "Saving…",
+      "editHint": "Drag on the image to crop it. The result is saved as a new file in the same folder; this one stays as it is.",
+      "versions": "Versions",
+      "versionCount": "{count, plural, one {# version} other {# versions}}",
+      "versionOriginal": "Original",
+      "versionNumber": "Version {number, number}",
+      "versionCurrent": "Current",
+      "versionUse": "Make Current",
+      "versionUseHint": "Show this version in lists. No file is changed.",
+      "versionFrom": "from {name}",
+      "versionCrop": "Cropped",
+      "versionRotate": "Rotated",
+      "versionFlip": "Flipped",
+      "errImageChanged": "The image was changed by another program meanwhile. Please open it again",
+      "errEditFormat": "Only JPEG and still PNG images can be edited",
+      "errEditLarge": "The image is too large to edit",
+      "errVersionWrite": "The new version can’t be saved in the image’s folder: {reason}",
+      "errVersionGone": "This version no longer exists",
     },
     "zh-Hans": {
       "files": "文件",
@@ -1531,6 +1683,31 @@ const catalog = createCatalog<Messages>({
       "errAIDenied": "API Key 无效或没有权限（{status}）",
       "errAIStatus": "服务器返回错误（{status}），请检查接口地址",
       "errAIAnswer": "服务器的回应不是模型列表，请检查接口类型和地址",
+      "edit": "编辑",
+      "editRotateLeft": "向左旋转",
+      "editRotateRight": "向右旋转",
+      "editFlipHorizontal": "水平翻转",
+      "editFlipVertical": "垂直翻转",
+      "editReset": "重置",
+      "editSave": "保存为新版本",
+      "editSaving": "正在保存…",
+      "editHint": "在图片上拖动可以裁剪。结果会在同一文件夹存为新文件，当前文件不变。",
+      "versions": "版本",
+      "versionCount": "{count, plural, other {# 个版本}}",
+      "versionOriginal": "原图",
+      "versionNumber": "版本 {number, number}",
+      "versionCurrent": "当前",
+      "versionUse": "设为当前",
+      "versionUseHint": "在列表中显示这个版本，不改动任何文件",
+      "versionFrom": "基于{name}",
+      "versionCrop": "裁剪",
+      "versionRotate": "旋转",
+      "versionFlip": "翻转",
+      "errImageChanged": "图片刚被其他软件修改过，请重新打开",
+      "errEditFormat": "只能编辑 JPEG 和静态 PNG 图片",
+      "errEditLarge": "图片太大，无法编辑",
+      "errVersionWrite": "无法在图片所在的文件夹中保存新版本：{reason}",
+      "errVersionGone": "这个版本已不存在",
     },
   },
 });

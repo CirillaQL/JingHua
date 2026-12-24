@@ -2,7 +2,7 @@
 
 基于 [MyGo](https://mygo.run/zh/docs/getting-started)（`github.com/egoist/mygo` v1.0.0-beta.13）的跨平台图片管理桌面应用，前端为 Vite + TypeScript。
 
-目前已实现图片文件夹的授权，以及三栏浏览（文件夹树、图片列表或大图、图片详情）、加载子文件夹图片、Tag（添加、批量添加、多选筛选、管理、导出 XMP）；
+目前已实现图片文件夹的授权，以及三栏浏览（文件夹树、图片列表或大图、图片详情）、加载子文件夹图片、Tag（添加、批量添加、多选筛选、管理、导出 XMP），以及图片编辑（旋转、翻转、裁剪）与版本管理；
 分类、敏感图片隐藏、图片反推（调用 API）
 和远程图片（SMB、WebDAV、NAS）尚未实现。
 
@@ -22,7 +22,8 @@ internal/
   prompts/       提示词的保存，及其测试
   atomicfile/    一步替换文件，避免写到一半
   ai/            AI 服务商的配置与连接测试，及其测试
-  catalog/       图片信息（Tag）的 SQLite 数据库、XMP 导出，及其测试
+  catalog/       图片信息（Tag、版本）的 SQLite 数据库、XMP 导出，及其测试
+  edit/          旋转、翻转、裁剪 JPEG 和 PNG，及其测试
   thumbnail/     缩略图的生成与缓存，及其测试
   library/       已授权文件夹的保存与读写检查、目录浏览、向页面提供图片和系统的文件夹图标，及其测试
 go.mod           MyGo CLI 以 Go tool 方式固定版本（go tool mygo）
@@ -32,6 +33,9 @@ index.html       页面
 src/
   main.ts        设置弹窗与访问授权
   browser.ts     三栏浏览
+  editor.ts      编辑图片，存为新版本
+  crop.ts        旋转、翻转、裁剪的计算
+  versions.ts    图片详情：版本列表，切换当前版本
   tags.ts        Tag 列表、颜色与导出
   tagpicker.ts   选择要添加的 Tag：按分组点选或拖拽，列表和图片详情共用
   tageditor.ts   图片详情：图片的 Tag，移除与添加
@@ -107,6 +111,18 @@ Tag（及其分组、颜色）保存在用户数据目录的 `catalog.db`（SQLi
 按钮目前隐藏，恢复时把 `src/tags.ts` 的 `showExport` 改为 `true`。
 
 `mygo generate` 和 `mygo dev` 会先运行一遍 `main()`，所以 `App.Run` 之前不要写磁盘。
+
+## 图片的版本
+
+在 JingHua 中编辑图片不改动原文件，而是在同一文件夹存一个新文件：`a.jpg` 的版本为 `a_v1.jpg`、`a_v2.jpg`……
+遇到同名文件就用下一个编号，不覆盖。
+
+- 列表中一组版本只显示“当前版本”，并标出版本数；Tag 的计数和筛选也只算当前版本。新版本自动成为当前版本，
+  在图片详情中可以改为任一版本，不改动文件。
+- 每个版本有自己的 Tag，创建时复制原图的 Tag，之后互不影响。
+- 其他软件生成的文件都是独立的图片。某个版本被其他软件修改后，就脱离这一组，成为独立的图片，Tag 保留。
+- 原图被其他软件覆盖或删除后，JingHua 无法恢复。
+- 只能编辑 JPEG 和静态 PNG。JPEG 以质量 95 重新压缩，保留色彩配置和 EXIF，但去掉其中的缩略图。
 
 ## AI 服务商
 

@@ -2630,3 +2630,307 @@ func ErrAIAnswer() string {
 func (msgs Messages) ErrAIAnswer() string {
 	return Catalog.Format(msgs.locale, "errAIAnswer", nil)
 }
+
+// Edit says "Edit"
+// in the language the app shows.
+func Edit() string {
+	return i18n.Say(func(l string) string { return In(l).Edit() })
+}
+
+// Edit says "Edit"
+// in the language of msgs.
+func (msgs Messages) Edit() string {
+	return Catalog.Format(msgs.locale, "edit", nil)
+}
+
+// EditRotateLeft says "Rotate Left"
+// in the language the app shows.
+func EditRotateLeft() string {
+	return i18n.Say(func(l string) string { return In(l).EditRotateLeft() })
+}
+
+// EditRotateLeft says "Rotate Left"
+// in the language of msgs.
+func (msgs Messages) EditRotateLeft() string {
+	return Catalog.Format(msgs.locale, "editRotateLeft", nil)
+}
+
+// EditRotateRight says "Rotate Right"
+// in the language the app shows.
+func EditRotateRight() string {
+	return i18n.Say(func(l string) string { return In(l).EditRotateRight() })
+}
+
+// EditRotateRight says "Rotate Right"
+// in the language of msgs.
+func (msgs Messages) EditRotateRight() string {
+	return Catalog.Format(msgs.locale, "editRotateRight", nil)
+}
+
+// EditFlipHorizontal says "Flip Horizontal"
+// in the language the app shows.
+func EditFlipHorizontal() string {
+	return i18n.Say(func(l string) string { return In(l).EditFlipHorizontal() })
+}
+
+// EditFlipHorizontal says "Flip Horizontal"
+// in the language of msgs.
+func (msgs Messages) EditFlipHorizontal() string {
+	return Catalog.Format(msgs.locale, "editFlipHorizontal", nil)
+}
+
+// EditFlipVertical says "Flip Vertical"
+// in the language the app shows.
+func EditFlipVertical() string {
+	return i18n.Say(func(l string) string { return In(l).EditFlipVertical() })
+}
+
+// EditFlipVertical says "Flip Vertical"
+// in the language of msgs.
+func (msgs Messages) EditFlipVertical() string {
+	return Catalog.Format(msgs.locale, "editFlipVertical", nil)
+}
+
+// EditReset says "Reset"
+// in the language the app shows.
+func EditReset() string {
+	return i18n.Say(func(l string) string { return In(l).EditReset() })
+}
+
+// EditReset says "Reset"
+// in the language of msgs.
+func (msgs Messages) EditReset() string {
+	return Catalog.Format(msgs.locale, "editReset", nil)
+}
+
+// EditSave says "Save as New Version"
+// in the language the app shows.
+func EditSave() string {
+	return i18n.Say(func(l string) string { return In(l).EditSave() })
+}
+
+// EditSave says "Save as New Version"
+// in the language of msgs.
+func (msgs Messages) EditSave() string {
+	return Catalog.Format(msgs.locale, "editSave", nil)
+}
+
+// EditSaving says "Saving…"
+// in the language the app shows.
+func EditSaving() string {
+	return i18n.Say(func(l string) string { return In(l).EditSaving() })
+}
+
+// EditSaving says "Saving…"
+// in the language of msgs.
+func (msgs Messages) EditSaving() string {
+	return Catalog.Format(msgs.locale, "editSaving", nil)
+}
+
+// EditHint says "Drag on the image to crop it. The result is saved as a new file in the same folder; this one stays as it is."
+// in the language the app shows.
+func EditHint() string {
+	return i18n.Say(func(l string) string { return In(l).EditHint() })
+}
+
+// EditHint says "Drag on the image to crop it. The result is saved as a new file in the same folder; this one stays as it is."
+// in the language of msgs.
+func (msgs Messages) EditHint() string {
+	return Catalog.Format(msgs.locale, "editHint", nil)
+}
+
+// Versions says "Versions"
+// in the language the app shows.
+func Versions() string {
+	return i18n.Say(func(l string) string { return In(l).Versions() })
+}
+
+// Versions says "Versions"
+// in the language of msgs.
+func (msgs Messages) Versions() string {
+	return Catalog.Format(msgs.locale, "versions", nil)
+}
+
+// VersionCount says "{count, plural, one {# version} other {# versions}}"
+// in the language the app shows.
+func VersionCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).VersionCount(count) })
+}
+
+// VersionCount says "{count, plural, one {# version} other {# versions}}"
+// in the language of msgs.
+func (msgs Messages) VersionCount(count int) string {
+	return Catalog.Format(msgs.locale, "versionCount", map[string]any{"count": count})
+}
+
+// VersionOriginal says "Original"
+// in the language the app shows.
+func VersionOriginal() string {
+	return i18n.Say(func(l string) string { return In(l).VersionOriginal() })
+}
+
+// VersionOriginal says "Original"
+// in the language of msgs.
+func (msgs Messages) VersionOriginal() string {
+	return Catalog.Format(msgs.locale, "versionOriginal", nil)
+}
+
+// VersionNumber says "Version {number, number}"
+// in the language the app shows.
+func VersionNumber(number int) string {
+	return i18n.Say(func(l string) string { return In(l).VersionNumber(number) })
+}
+
+// VersionNumber says "Version {number, number}"
+// in the language of msgs.
+func (msgs Messages) VersionNumber(number int) string {
+	return Catalog.Format(msgs.locale, "versionNumber", map[string]any{"number": number})
+}
+
+// VersionCurrent says "Current"
+// in the language the app shows.
+func VersionCurrent() string {
+	return i18n.Say(func(l string) string { return In(l).VersionCurrent() })
+}
+
+// VersionCurrent says "Current"
+// in the language of msgs.
+func (msgs Messages) VersionCurrent() string {
+	return Catalog.Format(msgs.locale, "versionCurrent", nil)
+}
+
+// VersionUse says "Make Current"
+// in the language the app shows.
+func VersionUse() string {
+	return i18n.Say(func(l string) string { return In(l).VersionUse() })
+}
+
+// VersionUse says "Make Current"
+// in the language of msgs.
+func (msgs Messages) VersionUse() string {
+	return Catalog.Format(msgs.locale, "versionUse", nil)
+}
+
+// VersionUseHint says "Show this version in lists. No file is changed."
+// in the language the app shows.
+func VersionUseHint() string {
+	return i18n.Say(func(l string) string { return In(l).VersionUseHint() })
+}
+
+// VersionUseHint says "Show this version in lists. No file is changed."
+// in the language of msgs.
+func (msgs Messages) VersionUseHint() string {
+	return Catalog.Format(msgs.locale, "versionUseHint", nil)
+}
+
+// VersionFrom says "from {name}"
+// in the language the app shows.
+//
+// name is versionOriginal or versionNumber: what the version was made from.
+func VersionFrom(name string) string {
+	return i18n.Say(func(l string) string { return In(l).VersionFrom(name) })
+}
+
+// VersionFrom says "from {name}"
+// in the language of msgs.
+//
+// name is versionOriginal or versionNumber: what the version was made from.
+func (msgs Messages) VersionFrom(name string) string {
+	return Catalog.Format(msgs.locale, "versionFrom", map[string]any{"name": name})
+}
+
+// VersionCrop says "Cropped"
+// in the language the app shows.
+func VersionCrop() string {
+	return i18n.Say(func(l string) string { return In(l).VersionCrop() })
+}
+
+// VersionCrop says "Cropped"
+// in the language of msgs.
+func (msgs Messages) VersionCrop() string {
+	return Catalog.Format(msgs.locale, "versionCrop", nil)
+}
+
+// VersionRotate says "Rotated"
+// in the language the app shows.
+func VersionRotate() string {
+	return i18n.Say(func(l string) string { return In(l).VersionRotate() })
+}
+
+// VersionRotate says "Rotated"
+// in the language of msgs.
+func (msgs Messages) VersionRotate() string {
+	return Catalog.Format(msgs.locale, "versionRotate", nil)
+}
+
+// VersionFlip says "Flipped"
+// in the language the app shows.
+func VersionFlip() string {
+	return i18n.Say(func(l string) string { return In(l).VersionFlip() })
+}
+
+// VersionFlip says "Flipped"
+// in the language of msgs.
+func (msgs Messages) VersionFlip() string {
+	return Catalog.Format(msgs.locale, "versionFlip", nil)
+}
+
+// ErrImageChanged says "The image was changed by another program meanwhile. Please open it again"
+// in the language the app shows.
+func ErrImageChanged() string {
+	return i18n.Say(func(l string) string { return In(l).ErrImageChanged() })
+}
+
+// ErrImageChanged says "The image was changed by another program meanwhile. Please open it again"
+// in the language of msgs.
+func (msgs Messages) ErrImageChanged() string {
+	return Catalog.Format(msgs.locale, "errImageChanged", nil)
+}
+
+// ErrEditFormat says "Only JPEG and still PNG images can be edited"
+// in the language the app shows.
+func ErrEditFormat() string {
+	return i18n.Say(func(l string) string { return In(l).ErrEditFormat() })
+}
+
+// ErrEditFormat says "Only JPEG and still PNG images can be edited"
+// in the language of msgs.
+func (msgs Messages) ErrEditFormat() string {
+	return Catalog.Format(msgs.locale, "errEditFormat", nil)
+}
+
+// ErrEditLarge says "The image is too large to edit"
+// in the language the app shows.
+func ErrEditLarge() string {
+	return i18n.Say(func(l string) string { return In(l).ErrEditLarge() })
+}
+
+// ErrEditLarge says "The image is too large to edit"
+// in the language of msgs.
+func (msgs Messages) ErrEditLarge() string {
+	return Catalog.Format(msgs.locale, "errEditLarge", nil)
+}
+
+// ErrVersionWrite says "The new version can’t be saved in the image’s folder: {reason}"
+// in the language the app shows.
+func ErrVersionWrite(reason string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrVersionWrite(reason) })
+}
+
+// ErrVersionWrite says "The new version can’t be saved in the image’s folder: {reason}"
+// in the language of msgs.
+func (msgs Messages) ErrVersionWrite(reason string) string {
+	return Catalog.Format(msgs.locale, "errVersionWrite", map[string]any{"reason": reason})
+}
+
+// ErrVersionGone says "This version no longer exists"
+// in the language the app shows.
+func ErrVersionGone() string {
+	return i18n.Say(func(l string) string { return In(l).ErrVersionGone() })
+}
+
+// ErrVersionGone says "This version no longer exists"
+// in the language of msgs.
+func (msgs Messages) ErrVersionGone() string {
+	return Catalog.Format(msgs.locale, "errVersionGone", nil)
+}
