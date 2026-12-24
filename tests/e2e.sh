@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 
 work=$(cd "$(mktemp -d /tmp/jinghua-e2e.XXXXXX)" && pwd -P)
 export JINGHUA_DATA=$work/data MYGO_AUTOMATION=$work/sock
+export JINGHUA_SAVE=$work/exported-workflow.json
 export MYGO_AUTOMATION_SESSION=jinghua-e2e-$$
 dev=
 provider=
@@ -82,7 +83,7 @@ check "the three panes stand side by side" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.right <= b.left && b.right <= c.left })()"
 check "the panes fill the window, with nothing between them" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.left === 0 && a.right === b.left && b.right === c.left && c.right === innerWidth && [a, b, c].every(r => r.top === 0 && r.bottom === innerHeight) })()"
-flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #settings, .ai-form :is(input, select, textarea), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
+flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #comfyui-dialog, .comfyui-prompt, .comfyui-json, #settings, .ai-form :is(input, select, textarea), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
 check "only what should be is round, and nothing casts a shadow" "$flat"
 round="[...document.querySelectorAll('button, .row')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "buttons and rows are round" "$round"
@@ -795,6 +796,63 @@ run "document.querySelector('#back').click()"
 check "which the list has then" "$names === 'other.png,v.png'"
 [ -s "$pics/sub/v_v1.png" ] && echo "ok    going back deletes nothing" || { echo "FAIL  going back deletes nothing"; failed=1; }
 rm "$pics/sub/"*.png
+
+# ComfyUI workflow metadata embedded in a PNG.
+bun -e '
+  const base = new Uint8Array(await Bun.file("resources/icon.png").arrayBuffer());
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[i] = c >>> 0;
+  }
+  const chunk = (type, payload) => {
+    const t = new TextEncoder().encode(type);
+    const out = new Uint8Array(12 + payload.length);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, payload.length);
+    out.set(t, 4);
+    out.set(payload, 8);
+    let c = 0xffffffff;
+    for (const b of t) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    for (const b of payload) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    dv.setUint32(8 + payload.length, (c ^ 0xffffffff) >>> 0);
+    return out;
+  };
+  const textChunk = (k, v) => chunk("tEXt", new TextEncoder().encode(k + "\0" + v));
+  const prompt = JSON.stringify({
+    "3": { class_type: "KSampler", inputs: { seed: 123456, steps: 20, cfg: 7, sampler_name: "euler", scheduler: "normal", denoise: 1, positive: ["6", 0], negative: ["7", 0] } },
+    "4": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: "sdxl_demo.safetensors" } },
+    "6": { class_type: "CLIPTextEncode", inputs: { text: "golden hour alpine lake" } },
+    "7": { class_type: "CLIPTextEncode", inputs: { text: "lowres, blurry" } },
+  });
+  const workflow = JSON.stringify({ last_node_id: 7, version: 0.4, nodes: [{ id: 3 }, { id: 4 }, { id: 6 }, { id: 7 }], links: [] });
+  const end = base.length - 12;
+  const c1 = textChunk("prompt", prompt);
+  const c2 = textChunk("workflow", workflow);
+  const out = new Uint8Array(base.length + c1.length + c2.length);
+  out.set(base.subarray(0, end), 0);
+  out.set(c1, end);
+  out.set(c2, end + c1.length);
+  out.set(base.subarray(end), end + c1.length + c2.length);
+  await Bun.write(process.argv[1], out);
+' "$pics/sub/comfy.png"
+click_row empty
+open_image sub comfy.png
+check "a ComfyUI image shows its workflow details" "!document.querySelector('.comfyui-panel').hidden && document.querySelector('.comfyui-panel').textContent.includes('4 个节点') && document.querySelector('.comfyui-panel').textContent.includes('golden hour alpine lake') && document.querySelector('.comfyui-panel').textContent.includes('sdxl_demo.safetensors') && document.querySelector('.comfyui-panel').textContent.includes('euler') && $flat && $round"
+run "document.querySelector('#copy-comfyui').click()"
+check "workflow JSON can be copied" "document.querySelector('.comfyui-panel .status').textContent === '已复制。'"
+grep -q '"last_node_id": 7' "$JINGHUA_DATA/clipboard.txt" && echo "ok    copied JSON is written to clipboard" || { echo "FAIL  copied JSON is written to clipboard"; failed=1; }
+run "document.querySelector('#export-comfyui').click()"
+check "workflow JSON can be exported" "document.querySelector('.comfyui-panel .status').textContent === '已导出 exported-workflow.json。'"
+grep -q '"last_node_id": 7' "$JINGHUA_SAVE" && echo "ok    exported JSON file has the workflow" || { echo "FAIL  exported JSON file has the workflow"; failed=1; }
+run "document.querySelector('#view-comfyui').click()"
+check "the workflow dialog opens with tabs and JSON" "document.querySelector('#comfyui-dialog').matches(':modal') && document.querySelector('.comfyui-json').textContent.includes('last_node_id') && $flat"
+run "document.querySelector('#comfyui-tab-prompt').click()"
+check "it switches to the API prompt JSON" "document.querySelector('.comfyui-json').textContent.includes('KSampler')"
+run "document.querySelector('#close-comfyui').click()"
+check "the workflow dialog closes" "!document.querySelector('#comfyui-dialog').open"
+rm "$pics/sub/comfy.png"
 click_row '图片 #1'
 
 check "nor are their thumbnails served" \

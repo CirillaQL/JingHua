@@ -3,6 +3,7 @@
 import { Library, Tags, type Folder, type Image, type Listing, type TagImages } from "./mygo";
 import { byFolder, byName, folderIconURL, formatOf, formatSize, imageURL, inside, parentOf, sorted, thumbnailURL } from "./model";
 import { el, errorText, icon } from "./dom";
+import * as comfyui from "./comfyui";
 import * as editing from "./editor";
 import * as filter from "./filter";
 import { messages } from "./locales";
@@ -261,12 +262,14 @@ export function redraw() {
   shown = "";
   tags.redraw();
   tagManager.redraw();
+  comfyui.redraw();
   filter.redraw();
   selecting.redraw();
   render();
 }
 
 export function init() {
+  comfyui.init();
   tags.init(
     (name) => void selectTag(name),
     () => {
@@ -617,5 +620,5 @@ function showImage(image: Image, dir: string, tag?: string) {
       await load(dir);
     },
   });
-  details.append(bar, list, others, tagEditor.editor(image), tags.exportButton([image], status), status);
+  details.append(bar, list, others, comfyui.panel(image), tagEditor.editor(image), tags.exportButton([image], status), status);
 }

@@ -27,6 +27,7 @@ export function closeOnBackdrop(dialog: HTMLDialogElement) {
 const icons = {
   check: "M3.5 8.5l3 3 6-7",
   chevron: "M6 3l5 5-5 5",
+  copy: "M5.5 5.5h8v8h-8zM2.5 10.5v-8h8",
   flipHorizontal: "M8 1.5v13M5.8 4v8h-4.3zM10.2 4v8h4.3z",
   flipVertical: "M1.5 8h13M4 5.8h8v-4.3zM4 10.2h8v4.3z",
   folder: "M1.5 3h4.5l1.5 2h7v8.5h-13z",

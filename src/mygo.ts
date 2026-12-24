@@ -175,6 +175,16 @@ export interface Renamed {
   conflict: boolean;
 }
 
+/** Sampler holds the generation parameters of a sampler node. */
+export interface Sampler {
+  seed?: string;
+  steps?: string;
+  cfg?: string;
+  sampler?: string;
+  scheduler?: string;
+  denoise?: string;
+}
+
 /** Subfolder is a folder inside a granted one. */
 export interface Subfolder {
   path: string;
@@ -232,6 +242,26 @@ export interface Version {
    * commas between.
    */
   edit: string;
+}
+
+/** Workflow is the ComfyUI metadata embedded in an image. */
+export interface Workflow {
+  /** Found reports whether the image holds ComfyUI workflow or prompt metadata. */
+  found: boolean;
+  /** Nodes is the number of nodes in the workflow (or prompt graph). */
+  nodes: number;
+  /** Positive and Negative are the extracted prompt texts, if any. */
+  positive: string[];
+  negative: string[];
+  /** Models and LoRAs are the model and LoRA names found in the graph. */
+  models: string[];
+  loras: string[];
+  /** Samplers are the sampling parameters found in the graph. */
+  samplers: Sampler[];
+  /** WorkflowJSON is the pretty-printed ComfyUI UI workflow JSON, if present. */
+  workflowJSON?: string;
+  /** PromptJSON is the pretty-printed ComfyUI API prompt JSON, if present. */
+  promptJSON?: string;
 }
 
 // ---- Services ----
@@ -358,6 +388,19 @@ export const Versions = {
    * for them all. No file changes.
    */
   use: bind<[string], void>("Versions.Use", (path: string) => [path]),
+} as const;
+
+/** ComfyUI reads ComfyUI workflow and prompt metadata from granted images. */
+export const ComfyUI = {
+  /** CopyText copies text to the system clipboard. */
+  copyText: bind<[string], void>("ComfyUI.CopyText", (text: string) => [text]),
+  /**
+   * Export saves the image's ComfyUI workflow or prompt JSON to a file chosen by
+   * the user, and returns the saved file's name, or empty string if canceled.
+   */
+  export: bind<[string, string], string>("ComfyUI.Export", (path: string, kind: string) => [path, kind]),
+  /** Read returns the ComfyUI workflow metadata embedded in the image at path. */
+  read: bind<[string], Workflow>("ComfyUI.Read", (path: string) => [path]),
 } as const;
 
 /**

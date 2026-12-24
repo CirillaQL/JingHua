@@ -921,6 +921,144 @@ button.version-open[aria-current="true"] {
   white-space: normal;
 }
 
+/* ---- ComfyUI workflow ---- */
+
+.details .comfyui-panel {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.comfyui-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.comfyui-head > .muted {
+  font-size: 0.78rem;
+}
+
+.comfyui-summary {
+  margin: 0;
+}
+
+.comfyui-summary dd {
+  white-space: pre-line;
+}
+
+.comfyui-dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.comfyui-dt > .icon-button {
+  padding: 0.15rem;
+}
+
+.comfyui-dt > .icon-button .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.comfyui-prompt {
+  max-height: 6.5rem;
+  overflow: auto;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
+.comfyui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.comfyui-actions > button {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+}
+
+.comfyui-panel > .status {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.comfyui-dialog {
+  width: min(760px, calc(100vw - 4rem));
+}
+
+.comfyui-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.comfyui-dialog-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 1rem 1rem;
+}
+
+.comfyui-dialog-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.comfyui-dialog-tools .purposes {
+  position: static;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.comfyui-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.comfyui-dialog-actions > button {
+  padding-block: 0.25rem;
+  font-size: 0.82rem;
+}
+
+.comfyui-dialog-actions > .status {
+  font-size: 0.82rem;
+}
+
+.comfyui-json {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre;
+  user-select: text;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
 /* The boxes of the tags to add have margins of their own. */
 .tag-editor :is(h2, .chips, .status) {
   margin-inline: 1rem;

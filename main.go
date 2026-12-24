@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"path/filepath"
+	"strings"
 
 	"github.com/CirillaQL/JingHua/internal/ai"
+	"github.com/CirillaQL/JingHua/internal/atomicfile"
 	"github.com/CirillaQL/JingHua/internal/catalog"
+	"github.com/CirillaQL/JingHua/internal/comfyui"
 	"github.com/CirillaQL/JingHua/internal/edit"
 	"github.com/CirillaQL/JingHua/internal/library"
 	"github.com/CirillaQL/JingHua/internal/prompts"
@@ -299,6 +303,73 @@ func (p *Prompts) Delete(purpose, id string) (prompts.Prompts, error) {
 	return p.store.Delete(purpose, id)
 }
 
+// ComfyUI reads ComfyUI workflow and prompt metadata from granted images.
+type ComfyUI struct {
+	store *library.Store
+}
+
+// Read returns the ComfyUI workflow metadata embedded in the image at path.
+func (c *ComfyUI) Read(path string) (comfyui.Workflow, error) {
+	image, err := c.store.Image(path)
+	if err != nil {
+		return comfyui.Workflow{}, err
+	}
+	return comfyui.ReadFile(image.Path)
+}
+
+// copyText writes text to the system clipboard; the tests replace it (e2e.go).
+var copyText = func(text string) {
+	mygo.Clipboard.WriteText(text)
+}
+
+// CopyText copies text to the system clipboard.
+func (c *ComfyUI) CopyText(text string) {
+	copyText(text)
+}
+
+// saveWorkflowFile asks the user where to export a workflow JSON; the tests
+// replace it (e2e.go).
+var saveWorkflowFile = func(ctx context.Context, defaultPath string) (string, error) {
+	return mygo.Dialog.Save(mygo.SaveDialogOptions{
+		Parent:      mygo.CallerWindow(ctx),
+		Title:       locales.ComfyuiExportTitle(),
+		DefaultPath: defaultPath,
+		ButtonLabel: locales.ComfyuiExportButton(),
+		Filters: []mygo.FileFilter{
+			{Name: "JSON", Extensions: []string{"json"}},
+		},
+	})
+}
+
+// Export saves the image's ComfyUI workflow or prompt JSON to a file chosen by
+// the user, and returns the saved file's name, or empty string if canceled.
+func (c *ComfyUI) Export(ctx context.Context, path, kind string) (string, error) {
+	image, err := c.store.Image(path)
+	if err != nil {
+		return "", err
+	}
+	if kind != "workflow" && kind != "prompt" {
+		kind = "workflow"
+	}
+	raw, err := comfyui.RawJSON(image.Path, kind)
+	if err != nil {
+		return "", err
+	}
+	if raw == "" {
+		return "", errors.New(locales.ComfyuiNoData())
+	}
+	stem := strings.TrimSuffix(image.Name, filepath.Ext(image.Name))
+	defaultPath := filepath.Join(filepath.Dir(image.Path), stem+"_"+kind+".json")
+	target, err := saveWorkflowFile(ctx, defaultPath)
+	if err != nil || target == "" {
+		return "", err
+	}
+	if err := atomicfile.Write(target, []byte(raw+"\n")); err != nil {
+		return "", err
+	}
+	return filepath.Base(target), nil
+}
+
 // secrets keeps the API keys; the tests, which must leave the user's keychain
 // alone, replace it (e2e.go).
 var secrets ai.Secrets = mygo.Secrets
@@ -317,6 +388,7 @@ func main() {
 	mygo.Bind(&Library{store: store, catalog: cat})
 	mygo.Bind(&Tags{catalog: cat})
 	mygo.Bind(&Versions{catalog: cat})
+	mygo.Bind(&ComfyUI{store: store})
 	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets)})
 	mygo.Bind(&Prompts{store: prompts.New(filepath.Join(dir, "prompts.json"))})
 	mygo.Bind(Permissions{})

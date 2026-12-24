@@ -2934,3 +2934,267 @@ func ErrVersionGone() string {
 func (msgs Messages) ErrVersionGone() string {
 	return Catalog.Format(msgs.locale, "errVersionGone", nil)
 }
+
+// ComfyuiTitle says "ComfyUI Workflow"
+// in the language the app shows.
+func ComfyuiTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiTitle() })
+}
+
+// ComfyuiTitle says "ComfyUI Workflow"
+// in the language of msgs.
+func (msgs Messages) ComfyuiTitle() string {
+	return Catalog.Format(msgs.locale, "comfyuiTitle", nil)
+}
+
+// ComfyuiNodes says "{count, plural, one {# node} other {# nodes}}"
+// in the language the app shows.
+func ComfyuiNodes(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiNodes(count) })
+}
+
+// ComfyuiNodes says "{count, plural, one {# node} other {# nodes}}"
+// in the language of msgs.
+func (msgs Messages) ComfyuiNodes(count int) string {
+	return Catalog.Format(msgs.locale, "comfyuiNodes", map[string]any{"count": count})
+}
+
+// ComfyuiPositive says "Positive Prompt"
+// in the language the app shows.
+func ComfyuiPositive() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiPositive() })
+}
+
+// ComfyuiPositive says "Positive Prompt"
+// in the language of msgs.
+func (msgs Messages) ComfyuiPositive() string {
+	return Catalog.Format(msgs.locale, "comfyuiPositive", nil)
+}
+
+// ComfyuiNegative says "Negative Prompt"
+// in the language the app shows.
+func ComfyuiNegative() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiNegative() })
+}
+
+// ComfyuiNegative says "Negative Prompt"
+// in the language of msgs.
+func (msgs Messages) ComfyuiNegative() string {
+	return Catalog.Format(msgs.locale, "comfyuiNegative", nil)
+}
+
+// ComfyuiModels says "Models"
+// in the language the app shows.
+func ComfyuiModels() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiModels() })
+}
+
+// ComfyuiModels says "Models"
+// in the language of msgs.
+func (msgs Messages) ComfyuiModels() string {
+	return Catalog.Format(msgs.locale, "comfyuiModels", nil)
+}
+
+// ComfyuiLoRAs says "LoRAs"
+// in the language the app shows.
+func ComfyuiLoRAs() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiLoRAs() })
+}
+
+// ComfyuiLoRAs says "LoRAs"
+// in the language of msgs.
+func (msgs Messages) ComfyuiLoRAs() string {
+	return Catalog.Format(msgs.locale, "comfyuiLoRAs", nil)
+}
+
+// ComfyuiSampler says "Sampler"
+// in the language the app shows.
+func ComfyuiSampler() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiSampler() })
+}
+
+// ComfyuiSampler says "Sampler"
+// in the language of msgs.
+func (msgs Messages) ComfyuiSampler() string {
+	return Catalog.Format(msgs.locale, "comfyuiSampler", nil)
+}
+
+// ComfyuiSeed says "Seed {value}"
+// in the language the app shows.
+func ComfyuiSeed(value string) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiSeed(value) })
+}
+
+// ComfyuiSeed says "Seed {value}"
+// in the language of msgs.
+func (msgs Messages) ComfyuiSeed(value string) string {
+	return Catalog.Format(msgs.locale, "comfyuiSeed", map[string]any{"value": value})
+}
+
+// ComfyuiSteps says "{value} steps"
+// in the language the app shows.
+func ComfyuiSteps(value string) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiSteps(value) })
+}
+
+// ComfyuiSteps says "{value} steps"
+// in the language of msgs.
+func (msgs Messages) ComfyuiSteps(value string) string {
+	return Catalog.Format(msgs.locale, "comfyuiSteps", map[string]any{"value": value})
+}
+
+// ComfyuiCFG says "CFG {value}"
+// in the language the app shows.
+func ComfyuiCFG(value string) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiCFG(value) })
+}
+
+// ComfyuiCFG says "CFG {value}"
+// in the language of msgs.
+func (msgs Messages) ComfyuiCFG(value string) string {
+	return Catalog.Format(msgs.locale, "comfyuiCFG", map[string]any{"value": value})
+}
+
+// ComfyuiDenoise says "Denoise {value}"
+// in the language the app shows.
+func ComfyuiDenoise(value string) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiDenoise(value) })
+}
+
+// ComfyuiDenoise says "Denoise {value}"
+// in the language of msgs.
+func (msgs Messages) ComfyuiDenoise(value string) string {
+	return Catalog.Format(msgs.locale, "comfyuiDenoise", map[string]any{"value": value})
+}
+
+// ComfyuiView says "View Workflow"
+// in the language the app shows.
+func ComfyuiView() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiView() })
+}
+
+// ComfyuiView says "View Workflow"
+// in the language of msgs.
+func (msgs Messages) ComfyuiView() string {
+	return Catalog.Format(msgs.locale, "comfyuiView", nil)
+}
+
+// ComfyuiCopy says "Copy"
+// in the language the app shows.
+func ComfyuiCopy() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiCopy() })
+}
+
+// ComfyuiCopy says "Copy"
+// in the language of msgs.
+func (msgs Messages) ComfyuiCopy() string {
+	return Catalog.Format(msgs.locale, "comfyuiCopy", nil)
+}
+
+// ComfyuiCopyJSON says "Copy JSON"
+// in the language the app shows.
+func ComfyuiCopyJSON() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiCopyJSON() })
+}
+
+// ComfyuiCopyJSON says "Copy JSON"
+// in the language of msgs.
+func (msgs Messages) ComfyuiCopyJSON() string {
+	return Catalog.Format(msgs.locale, "comfyuiCopyJSON", nil)
+}
+
+// ComfyuiCopied says "Copied."
+// in the language the app shows.
+func ComfyuiCopied() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiCopied() })
+}
+
+// ComfyuiCopied says "Copied."
+// in the language of msgs.
+func (msgs Messages) ComfyuiCopied() string {
+	return Catalog.Format(msgs.locale, "comfyuiCopied", nil)
+}
+
+// ComfyuiExport says "Export JSON…"
+// in the language the app shows.
+func ComfyuiExport() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiExport() })
+}
+
+// ComfyuiExport says "Export JSON…"
+// in the language of msgs.
+func (msgs Messages) ComfyuiExport() string {
+	return Catalog.Format(msgs.locale, "comfyuiExport", nil)
+}
+
+// ComfyuiExportTitle says "Export ComfyUI JSON"
+// in the language the app shows.
+func ComfyuiExportTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiExportTitle() })
+}
+
+// ComfyuiExportTitle says "Export ComfyUI JSON"
+// in the language of msgs.
+func (msgs Messages) ComfyuiExportTitle() string {
+	return Catalog.Format(msgs.locale, "comfyuiExportTitle", nil)
+}
+
+// ComfyuiExportButton says "Export"
+// in the language the app shows.
+func ComfyuiExportButton() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiExportButton() })
+}
+
+// ComfyuiExportButton says "Export"
+// in the language of msgs.
+func (msgs Messages) ComfyuiExportButton() string {
+	return Catalog.Format(msgs.locale, "comfyuiExportButton", nil)
+}
+
+// ComfyuiExported says "Exported {name}."
+// in the language the app shows.
+func ComfyuiExported(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiExported(name) })
+}
+
+// ComfyuiExported says "Exported {name}."
+// in the language of msgs.
+func (msgs Messages) ComfyuiExported(name string) string {
+	return Catalog.Format(msgs.locale, "comfyuiExported", map[string]any{"name": name})
+}
+
+// ComfyuiTabWorkflow says "Workflow"
+// in the language the app shows.
+func ComfyuiTabWorkflow() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiTabWorkflow() })
+}
+
+// ComfyuiTabWorkflow says "Workflow"
+// in the language of msgs.
+func (msgs Messages) ComfyuiTabWorkflow() string {
+	return Catalog.Format(msgs.locale, "comfyuiTabWorkflow", nil)
+}
+
+// ComfyuiTabPrompt says "API Prompt"
+// in the language the app shows.
+func ComfyuiTabPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiTabPrompt() })
+}
+
+// ComfyuiTabPrompt says "API Prompt"
+// in the language of msgs.
+func (msgs Messages) ComfyuiTabPrompt() string {
+	return Catalog.Format(msgs.locale, "comfyuiTabPrompt", nil)
+}
+
+// ComfyuiNoData says "This image does not have that ComfyUI data"
+// in the language the app shows.
+func ComfyuiNoData() string {
+	return i18n.Say(func(l string) string { return In(l).ComfyuiNoData() })
+}
+
+// ComfyuiNoData says "This image does not have that ComfyUI data"
+// in the language of msgs.
+func (msgs Messages) ComfyuiNoData() string {
+	return Catalog.Format(msgs.locale, "comfyuiNoData", nil)
+}

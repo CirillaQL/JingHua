@@ -973,6 +973,94 @@ export interface Messages {
    * `This version no longer exists`
    */
   errVersionGone(): string;
+  /**
+   * `ComfyUI Workflow`
+   */
+  comfyuiTitle(): string;
+  /**
+   * `{count, plural, one {# node} other {# nodes}}`
+   */
+  comfyuiNodes(count: number): string;
+  /**
+   * `Positive Prompt`
+   */
+  comfyuiPositive(): string;
+  /**
+   * `Negative Prompt`
+   */
+  comfyuiNegative(): string;
+  /**
+   * `Models`
+   */
+  comfyuiModels(): string;
+  /**
+   * `LoRAs`
+   */
+  comfyuiLoRAs(): string;
+  /**
+   * `Sampler`
+   */
+  comfyuiSampler(): string;
+  /**
+   * `Seed {value}`
+   */
+  comfyuiSeed(value: string): string;
+  /**
+   * `{value} steps`
+   */
+  comfyuiSteps(value: string): string;
+  /**
+   * `CFG {value}`
+   */
+  comfyuiCFG(value: string): string;
+  /**
+   * `Denoise {value}`
+   */
+  comfyuiDenoise(value: string): string;
+  /**
+   * `View Workflow`
+   */
+  comfyuiView(): string;
+  /**
+   * `Copy`
+   */
+  comfyuiCopy(): string;
+  /**
+   * `Copy JSON`
+   */
+  comfyuiCopyJSON(): string;
+  /**
+   * `Copied.`
+   */
+  comfyuiCopied(): string;
+  /**
+   * `Export JSON…`
+   */
+  comfyuiExport(): string;
+  /**
+   * `Export ComfyUI JSON`
+   */
+  comfyuiExportTitle(): string;
+  /**
+   * `Export`
+   */
+  comfyuiExportButton(): string;
+  /**
+   * `Exported {name}.`
+   */
+  comfyuiExported(name: string): string;
+  /**
+   * `Workflow`
+   */
+  comfyuiTabWorkflow(): string;
+  /**
+   * `API Prompt`
+   */
+  comfyuiTabPrompt(): string;
+  /**
+   * `This image does not have that ComfyUI data`
+   */
+  comfyuiNoData(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -1223,6 +1311,28 @@ const catalog = createCatalog<Messages>({
     "errEditLarge": [],
     "errVersionWrite": ["reason"],
     "errVersionGone": [],
+    "comfyuiTitle": [],
+    "comfyuiNodes": ["count"],
+    "comfyuiPositive": [],
+    "comfyuiNegative": [],
+    "comfyuiModels": [],
+    "comfyuiLoRAs": [],
+    "comfyuiSampler": [],
+    "comfyuiSeed": ["value"],
+    "comfyuiSteps": ["value"],
+    "comfyuiCFG": ["value"],
+    "comfyuiDenoise": ["value"],
+    "comfyuiView": [],
+    "comfyuiCopy": [],
+    "comfyuiCopyJSON": [],
+    "comfyuiCopied": [],
+    "comfyuiExport": [],
+    "comfyuiExportTitle": [],
+    "comfyuiExportButton": [],
+    "comfyuiExported": ["name"],
+    "comfyuiTabWorkflow": [],
+    "comfyuiTabPrompt": [],
+    "comfyuiNoData": [],
   },
   messages: {
     "en": {
@@ -1466,6 +1576,28 @@ const catalog = createCatalog<Messages>({
       "errEditLarge": "The image is too large to edit",
       "errVersionWrite": "The new version can’t be saved in the image’s folder: {reason}",
       "errVersionGone": "This version no longer exists",
+      "comfyuiTitle": "ComfyUI Workflow",
+      "comfyuiNodes": "{count, plural, one {# node} other {# nodes}}",
+      "comfyuiPositive": "Positive Prompt",
+      "comfyuiNegative": "Negative Prompt",
+      "comfyuiModels": "Models",
+      "comfyuiLoRAs": "LoRAs",
+      "comfyuiSampler": "Sampler",
+      "comfyuiSeed": "Seed {value}",
+      "comfyuiSteps": "{value} steps",
+      "comfyuiCFG": "CFG {value}",
+      "comfyuiDenoise": "Denoise {value}",
+      "comfyuiView": "View Workflow",
+      "comfyuiCopy": "Copy",
+      "comfyuiCopyJSON": "Copy JSON",
+      "comfyuiCopied": "Copied.",
+      "comfyuiExport": "Export JSON…",
+      "comfyuiExportTitle": "Export ComfyUI JSON",
+      "comfyuiExportButton": "Export",
+      "comfyuiExported": "Exported {name}.",
+      "comfyuiTabWorkflow": "Workflow",
+      "comfyuiTabPrompt": "API Prompt",
+      "comfyuiNoData": "This image does not have that ComfyUI data",
     },
     "zh-Hans": {
       "files": "文件",
@@ -1708,6 +1840,28 @@ const catalog = createCatalog<Messages>({
       "errEditLarge": "图片太大，无法编辑",
       "errVersionWrite": "无法在图片所在的文件夹中保存新版本：{reason}",
       "errVersionGone": "这个版本已不存在",
+      "comfyuiTitle": "ComfyUI 工作流",
+      "comfyuiNodes": "{count, plural, other {# 个节点}}",
+      "comfyuiPositive": "正面提示词",
+      "comfyuiNegative": "负面提示词",
+      "comfyuiModels": "模型",
+      "comfyuiLoRAs": "LoRA",
+      "comfyuiSampler": "采样参数",
+      "comfyuiSeed": "种子 {value}",
+      "comfyuiSteps": "{value} 步",
+      "comfyuiCFG": "CFG {value}",
+      "comfyuiDenoise": "重绘幅度 {value}",
+      "comfyuiView": "查看工作流",
+      "comfyuiCopy": "复制",
+      "comfyuiCopyJSON": "复制 JSON",
+      "comfyuiCopied": "已复制。",
+      "comfyuiExport": "导出 JSON…",
+      "comfyuiExportTitle": "导出 ComfyUI JSON",
+      "comfyuiExportButton": "导出",
+      "comfyuiExported": "已导出 {name}。",
+      "comfyuiTabWorkflow": "工作流 (Workflow)",
+      "comfyuiTabPrompt": "执行图 (Prompt)",
+      "comfyuiNoData": "这张图片不包含该 ComfyUI 数据",
     },
   },
 });

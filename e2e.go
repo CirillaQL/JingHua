@@ -23,9 +23,17 @@ func init() {
 		mygo.App.SetPath(mygo.PathUserData, dir)
 		mygo.App.SetPath(mygo.PathCache, filepath.Join(dir, "cache"))
 		secrets = &memorySecrets{}
+		// Leave the user's clipboard alone during e2e tests, and record the
+		// last copied text in the temp data dir for assertions.
+		copyText = func(text string) {
+			_ = os.WriteFile(filepath.Join(dir, "clipboard.txt"), []byte(text), 0o600)
+		}
 	}
 	if dir := os.Getenv("JINGHUA_PICK"); dir != "" {
 		pickFolders = func(context.Context) ([]string, error) { return []string{dir}, nil }
+	}
+	if target := os.Getenv("JINGHUA_SAVE"); target != "" {
+		saveWorkflowFile = func(context.Context, string) (string, error) { return target, nil }
 	}
 }
 

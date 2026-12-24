@@ -2,7 +2,7 @@
 
 基于 [MyGo](https://mygo.run/zh/docs/getting-started)（`github.com/egoist/mygo` v1.0.0-beta.13）的跨平台图片管理桌面应用，前端为 Vite + TypeScript。
 
-目前已实现图片文件夹的授权，以及三栏浏览（文件夹树、图片列表或大图、图片详情）、加载子文件夹图片、Tag（添加、批量添加、多选筛选、管理、导出 XMP），以及图片编辑（旋转、翻转、裁剪）与版本管理；
+目前已实现图片文件夹的授权，以及三栏浏览（文件夹树、图片列表或大图、图片详情）、加载子文件夹图片、Tag（添加、批量添加、多选筛选、管理、导出 XMP）、图片编辑（旋转、翻转、裁剪）与版本管理，以及 ComfyUI 图片工作流信息读取（提取提示词/模型/LoRA/采样参数、查看完整工作流 JSON、复制与导出）；
 分类、敏感图片隐藏、图片反推（调用 API）
 和远程图片（SMB、WebDAV、NAS）尚未实现。
 
@@ -23,6 +23,7 @@ internal/
   atomicfile/    一步替换文件，避免写到一半
   ai/            AI 服务商的配置与连接测试，及其测试
   catalog/       图片信息（Tag、版本）的 SQLite 数据库、XMP 导出，及其测试
+  comfyui/       ComfyUI 图片工作流（PNG/WebP/JPEG）读取与参数提取，及其测试
   edit/          旋转、翻转、裁剪 JPEG 和 PNG，及其测试
   thumbnail/     缩略图的生成与缓存，及其测试
   library/       已授权文件夹的保存与读写检查、目录浏览、向页面提供图片和系统的文件夹图标，及其测试
@@ -36,6 +37,7 @@ src/
   editor.ts      编辑图片，存为新版本
   crop.ts        旋转、翻转、裁剪的计算
   versions.ts    图片详情：版本列表，切换当前版本
+  comfyui.ts     图片详情：ComfyUI 工作流摘要、完整 JSON 弹窗与复制/导出
   tags.ts        Tag 列表、颜色与导出
   tagpicker.ts   选择要添加的 Tag：按分组点选或拖拽，列表和图片详情共用
   tageditor.ts   图片详情：图片的 Tag，移除与添加
