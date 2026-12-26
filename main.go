@@ -246,9 +246,12 @@ func (v *Versions) Edit(image library.Image, change edit.Change) (library.Image,
 }
 
 // AI manages the AI providers, each for a purpose: "describe" or "edit"
-// images.
+// images, and runs image reverse-prompting (description) against them.
 type AI struct {
-	store *ai.Store
+	store   *ai.Store
+	library *library.Store
+	prompts *prompts.Store
+	catalog *catalog.Catalog
 }
 
 // Providers returns those set up for purpose, without their API keys.
@@ -275,6 +278,81 @@ func (a *AI) Delete(purpose, id string) (ai.Providers, error) {
 // its address and API key.
 func (a *AI) Models(ctx context.Context, purpose string, draft ai.Draft) ([]string, error) {
 	return a.store.Models(ctx, purpose, draft)
+}
+
+// Describe sends the image at path to a configured "describe" AI provider and
+// returns the generated description without saving it yet. Empty providerID,
+// model, or promptID falls back to the active choice (or the built-in default
+// prompt when none is configured).
+func (a *AI) Describe(ctx context.Context, path, providerID, model, promptID string) (ai.DescribeResult, error) {
+	image, err := a.library.Image(path)
+	if err != nil {
+		return ai.DescribeResult{}, err
+	}
+	var promptName, promptText string
+	promptList, err := a.prompts.List(ai.Describe)
+	if err != nil {
+		return ai.DescribeResult{}, err
+	}
+	switch {
+	case promptID != "":
+		found := false
+		for _, p := range promptList.Prompts {
+			if p.ID == promptID {
+				promptName, promptText, found = p.Name, p.Text, true
+				break
+			}
+		}
+		if !found {
+			return ai.DescribeResult{}, errors.New(locales.ErrPromptGone())
+		}
+	case promptList.Active != "":
+		for _, p := range promptList.Prompts {
+			if p.ID == promptList.Active {
+				promptName, promptText = p.Name, p.Text
+				break
+			}
+		}
+	}
+	if promptText == "" {
+		promptText = locales.DescribeDefaultPrompt()
+	}
+
+	data, mime, err := thumbnail.Prepare(ctx, image.Path, 2048)
+	if errors.Is(err, thumbnail.ErrUnsupportedFormat) {
+		return ai.DescribeResult{}, errors.New(locales.ErrAIDescribeImage())
+	}
+	if err != nil {
+		return ai.DescribeResult{}, err
+	}
+	res, err := a.store.DescribeImage(ctx, providerID, model, promptText, data, mime)
+	if err != nil {
+		return ai.DescribeResult{}, err
+	}
+	res.PromptName = promptName
+	return res, nil
+}
+
+// Descriptions returns all saved AI descriptions for the image at path.
+func (a *AI) Descriptions(path string) ([]catalog.Description, error) {
+	return a.catalog.Descriptions(path)
+}
+
+// SaveDescription saves a description bound to the image at path and returns
+// all saved descriptions for that image.
+func (a *AI) SaveDescription(path string, description catalog.NewDescription) ([]catalog.Description, error) {
+	return a.catalog.SaveDescription(path, description)
+}
+
+// DeleteDescription deletes a saved description by ID from the image at path
+// and returns the remaining descriptions.
+func (a *AI) DeleteDescription(path string, id int64) ([]catalog.Description, error) {
+	return a.catalog.DeleteDescription(path, id)
+}
+
+// CopyText copies text to the system clipboard.
+func (a *AI) CopyText(text string) {
+	copyText(text)
 }
 
 // Prompts manages the prompts for the AI models, each for a purpose, as the
@@ -385,12 +463,13 @@ func main() {
 	}
 	// Opens its file when first used, not here: `mygo generate` runs main.
 	cat := catalog.New(filepath.Join(dir, "catalog.db"), store)
+	promptStore := prompts.New(filepath.Join(dir, "prompts.json"))
 	mygo.Bind(&Library{store: store, catalog: cat})
 	mygo.Bind(&Tags{catalog: cat})
 	mygo.Bind(&Versions{catalog: cat})
 	mygo.Bind(&ComfyUI{store: store})
-	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets)})
-	mygo.Bind(&Prompts{store: prompts.New(filepath.Join(dir, "prompts.json"))})
+	mygo.Bind(&AI{store: ai.New(filepath.Join(dir, "ai.json"), secrets), library: store, prompts: promptStore, catalog: cat})
+	mygo.Bind(&Prompts{store: promptStore})
 	mygo.Bind(Permissions{})
 	// The page shows images from local-image://localhost/?path=…, and their
 	// thumbnails from local-image://localhost/thumbnail?path=…, and the

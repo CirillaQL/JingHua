@@ -28,6 +28,27 @@ export interface Crop {
   height: number;
 }
 
+/** DescribeResult is what an AI model returned for an image. */
+export interface DescribeResult {
+  text: string;
+  providerID: string;
+  providerName: string;
+  model: string;
+  promptName: string;
+  promptText: string;
+}
+
+/** Description is a saved AI reverse-prompting result bound to an image. */
+export interface Description {
+  id: number;
+  text: string;
+  provider: string;
+  model: string;
+  promptName: string;
+  promptText: string;
+  createdAt: string;
+}
+
 /**
  * DiskAccess is whether the app has Full Disk Access, which lets it read
  * the folders macOS protects (Desktop, Documents, Downloads, removable and
@@ -128,6 +149,15 @@ export interface NestedImages {
   images: Image[];
   /** Unread is how many subfolders could not be read. */
   unread: number;
+}
+
+/** NewDescription is a description to save for an image. */
+export interface NewDescription {
+  text: string;
+  provider: string;
+  model: string;
+  promptName: string;
+  promptText: string;
 }
 
 /** Prompt is a prompt; one without an ID is new. */
@@ -405,11 +435,27 @@ export const ComfyUI = {
 
 /**
  * AI manages the AI providers, each for a purpose: "describe" or "edit"
- * images.
+ * images, and runs image reverse-prompting (description) against them.
  */
 export const AI = {
+  /** CopyText copies text to the system clipboard. */
+  copyText: bind<[string], void>("AI.CopyText", (text: string) => [text]),
   /** Delete forgets the provider id and its API key. */
   delete: bind<[string, string], Providers>("AI.Delete", (purpose: string, id: string) => [purpose, id]),
+  /**
+   * DeleteDescription deletes a saved description by ID from the image at path
+   * and returns the remaining descriptions.
+   */
+  deleteDescription: bind<[string, number], Description[]>("AI.DeleteDescription", (path: string, id: number) => [path, id]),
+  /**
+   * Describe sends the image at path to a configured "describe" AI provider and
+   * returns the generated description without saving it yet. Empty providerID,
+   * model, or promptID falls back to the active choice (or the built-in default
+   * prompt when none is configured).
+   */
+  describe: bind<[string, string, string, string], DescribeResult>("AI.Describe", (path: string, providerID: string, model: string, promptID: string) => [path, providerID, model, promptID]),
+  /** Descriptions returns all saved AI descriptions for the image at path. */
+  descriptions: bind<[string], Description[]>("AI.Descriptions", (path: string) => [path]),
   /**
    * Models asks the provider the draft describes for its models, which tests
    * its address and API key.
@@ -419,6 +465,11 @@ export const AI = {
   providers: bind<[string], Providers>("AI.Providers", (purpose: string) => [purpose]),
   /** Save adds a provider, or changes the one with the draft's ID. */
   save: bind<[string, Draft], Providers>("AI.Save", (purpose: string, draft: Draft) => [purpose, draft]),
+  /**
+   * SaveDescription saves a description bound to the image at path and returns
+   * all saved descriptions for that image.
+   */
+  saveDescription: bind<[string, NewDescription], Description[]>("AI.SaveDescription", (path: string, description: NewDescription) => [path, description]),
   /** Use makes the provider id the one in use for purpose. */
   use: bind<[string, string], Providers>("AI.Use", (purpose: string, id: string) => [purpose, id]),
 } as const;

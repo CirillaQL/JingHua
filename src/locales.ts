@@ -1061,6 +1061,106 @@ export interface Messages {
    * `This image does not have that ComfyUI data`
    */
   comfyuiNoData(): string;
+  /**
+   * `Describe this image in detail, including the subject, style, composition, lighting, colors, and mood, as a clear prompt suitable for image generation.`
+   */
+  describeDefaultPrompt(): string;
+  /**
+   * `No AI provider is set up for describing images`
+   */
+  errAINoProvider(): string;
+  /**
+   * `No model is chosen for this AI provider`
+   */
+  errAINoModel(): string;
+  /**
+   * `The model returned no text`
+   */
+  errAIEmptyAnswer(): string;
+  /**
+   * `This image format can’t be sent to the AI model`
+   */
+  errAIDescribeImage(): string;
+  /**
+   * `The server answered with an error ({status}): {reason}`
+   */
+  errAIRequest(status: string, reason: string): string;
+  /**
+   * `The description can’t be empty`
+   */
+  errDescriptionEmpty(): string;
+  /**
+   * `The description can’t be longer than {max, number} characters`
+   */
+  errDescriptionLong(max: number): string;
+  /**
+   * `Image Description`
+   */
+  describeTitle(): string;
+  /**
+   * `{count, plural, one {# saved} other {# saved}}`
+   */
+  describeCount(count: number): string;
+  /**
+   * `Model`
+   */
+  describeModel(): string;
+  /**
+   * `Prompt`
+   */
+  describePrompt(): string;
+  /**
+   * `Default prompt`
+   */
+  describePromptDefault(): string;
+  /**
+   * `Describe`
+   */
+  describeRun(): string;
+  /**
+   * `Describe Again`
+   */
+  describeRunAgain(): string;
+  /**
+   * `Describing…`
+   */
+  describeRunning(): string;
+  /**
+   * `Set up an AI provider and model for describing images in Settings first.`
+   */
+  describeNeedSetup(): string;
+  /**
+   * `Open Settings`
+   */
+  describeOpenSettings(): string;
+  /**
+   * `Unsaved`
+   */
+  describeUnsaved(): string;
+  /**
+   * `Save to Image`
+   */
+  describeSave(): string;
+  /**
+   * `Saved to image.`
+   */
+  describeSaved(): string;
+  /**
+   * `Discard`
+   */
+  describeDiscard(): string;
+  /**
+   * `Delete this saved description? This can’t be undone.`
+   */
+  describeDeleteConfirm(): string;
+  /**
+   * `Deleted.`
+   */
+  describeDeleted(): string;
+  /**
+   * `No saved descriptions yet.`
+   */
+  describeEmpty(): string;
 }
 
 const catalog = createCatalog<Messages>({
@@ -1333,6 +1433,31 @@ const catalog = createCatalog<Messages>({
     "comfyuiTabWorkflow": [],
     "comfyuiTabPrompt": [],
     "comfyuiNoData": [],
+    "describeDefaultPrompt": [],
+    "errAINoProvider": [],
+    "errAINoModel": [],
+    "errAIEmptyAnswer": [],
+    "errAIDescribeImage": [],
+    "errAIRequest": ["status", "reason"],
+    "errDescriptionEmpty": [],
+    "errDescriptionLong": ["max"],
+    "describeTitle": [],
+    "describeCount": ["count"],
+    "describeModel": [],
+    "describePrompt": [],
+    "describePromptDefault": [],
+    "describeRun": [],
+    "describeRunAgain": [],
+    "describeRunning": [],
+    "describeNeedSetup": [],
+    "describeOpenSettings": [],
+    "describeUnsaved": [],
+    "describeSave": [],
+    "describeSaved": [],
+    "describeDiscard": [],
+    "describeDeleteConfirm": [],
+    "describeDeleted": [],
+    "describeEmpty": [],
   },
   messages: {
     "en": {
@@ -1598,6 +1723,31 @@ const catalog = createCatalog<Messages>({
       "comfyuiTabWorkflow": "Workflow",
       "comfyuiTabPrompt": "API Prompt",
       "comfyuiNoData": "This image does not have that ComfyUI data",
+      "describeDefaultPrompt": "Describe this image in detail, including the subject, style, composition, lighting, colors, and mood, as a clear prompt suitable for image generation.",
+      "errAINoProvider": "No AI provider is set up for describing images",
+      "errAINoModel": "No model is chosen for this AI provider",
+      "errAIEmptyAnswer": "The model returned no text",
+      "errAIDescribeImage": "This image format can’t be sent to the AI model",
+      "errAIRequest": "The server answered with an error ({status}): {reason}",
+      "errDescriptionEmpty": "The description can’t be empty",
+      "errDescriptionLong": "The description can’t be longer than {max, number} characters",
+      "describeTitle": "Image Description",
+      "describeCount": "{count, plural, one {# saved} other {# saved}}",
+      "describeModel": "Model",
+      "describePrompt": "Prompt",
+      "describePromptDefault": "Default prompt",
+      "describeRun": "Describe",
+      "describeRunAgain": "Describe Again",
+      "describeRunning": "Describing…",
+      "describeNeedSetup": "Set up an AI provider and model for describing images in Settings first.",
+      "describeOpenSettings": "Open Settings",
+      "describeUnsaved": "Unsaved",
+      "describeSave": "Save to Image",
+      "describeSaved": "Saved to image.",
+      "describeDiscard": "Discard",
+      "describeDeleteConfirm": "Delete this saved description? This can’t be undone.",
+      "describeDeleted": "Deleted.",
+      "describeEmpty": "No saved descriptions yet.",
     },
     "zh-Hans": {
       "files": "文件",
@@ -1862,6 +2012,31 @@ const catalog = createCatalog<Messages>({
       "comfyuiTabWorkflow": "工作流 (Workflow)",
       "comfyuiTabPrompt": "执行图 (Prompt)",
       "comfyuiNoData": "这张图片不包含该 ComfyUI 数据",
+      "describeDefaultPrompt": "请详细描述这张图片的内容，包括主体、风格、构图、光线、色彩和氛围，并整理成清晰、适合用于图像生成的提示词。",
+      "errAINoProvider": "还没有配置用于图像反推的 AI 服务商",
+      "errAINoModel": "当前 AI 服务商还没有选择模型",
+      "errAIEmptyAnswer": "模型没有返回文本内容",
+      "errAIDescribeImage": "这种图片格式无法发送给 AI 模型",
+      "errAIRequest": "服务器返回错误（{status}）：{reason}",
+      "errDescriptionEmpty": "反推内容不能为空",
+      "errDescriptionLong": "反推内容不能超过 {max, number} 个字符",
+      "describeTitle": "图片反推",
+      "describeCount": "{count, plural, other {# 条}}",
+      "describeModel": "模型",
+      "describePrompt": "提示词",
+      "describePromptDefault": "默认提示词",
+      "describeRun": "反推",
+      "describeRunAgain": "再次反推",
+      "describeRunning": "正在反推…",
+      "describeNeedSetup": "请先在“设置”中配置用于图像反推的 AI 服务商和模型。",
+      "describeOpenSettings": "前往设置",
+      "describeUnsaved": "未保存",
+      "describeSave": "保存到图片",
+      "describeSaved": "已保存到图片。",
+      "describeDiscard": "丢弃",
+      "describeDeleteConfirm": "删除这条反推记录？此操作无法撤销。",
+      "describeDeleted": "已删除。",
+      "describeEmpty": "还没有保存的反推记录。",
     },
   },
 });

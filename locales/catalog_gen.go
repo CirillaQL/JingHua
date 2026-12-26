@@ -3198,3 +3198,303 @@ func ComfyuiNoData() string {
 func (msgs Messages) ComfyuiNoData() string {
 	return Catalog.Format(msgs.locale, "comfyuiNoData", nil)
 }
+
+// DescribeDefaultPrompt says "Describe this image in detail, including the subject, style, composition, lighting, colors, and mood, as a clear prom…"
+// in the language the app shows.
+func DescribeDefaultPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeDefaultPrompt() })
+}
+
+// DescribeDefaultPrompt says "Describe this image in detail, including the subject, style, composition, lighting, colors, and mood, as a clear prom…"
+// in the language of msgs.
+func (msgs Messages) DescribeDefaultPrompt() string {
+	return Catalog.Format(msgs.locale, "describeDefaultPrompt", nil)
+}
+
+// ErrAINoProvider says "No AI provider is set up for describing images"
+// in the language the app shows.
+func ErrAINoProvider() string {
+	return i18n.Say(func(l string) string { return In(l).ErrAINoProvider() })
+}
+
+// ErrAINoProvider says "No AI provider is set up for describing images"
+// in the language of msgs.
+func (msgs Messages) ErrAINoProvider() string {
+	return Catalog.Format(msgs.locale, "errAINoProvider", nil)
+}
+
+// ErrAINoModel says "No model is chosen for this AI provider"
+// in the language the app shows.
+func ErrAINoModel() string {
+	return i18n.Say(func(l string) string { return In(l).ErrAINoModel() })
+}
+
+// ErrAINoModel says "No model is chosen for this AI provider"
+// in the language of msgs.
+func (msgs Messages) ErrAINoModel() string {
+	return Catalog.Format(msgs.locale, "errAINoModel", nil)
+}
+
+// ErrAIEmptyAnswer says "The model returned no text"
+// in the language the app shows.
+func ErrAIEmptyAnswer() string {
+	return i18n.Say(func(l string) string { return In(l).ErrAIEmptyAnswer() })
+}
+
+// ErrAIEmptyAnswer says "The model returned no text"
+// in the language of msgs.
+func (msgs Messages) ErrAIEmptyAnswer() string {
+	return Catalog.Format(msgs.locale, "errAIEmptyAnswer", nil)
+}
+
+// ErrAIDescribeImage says "This image format can’t be sent to the AI model"
+// in the language the app shows.
+func ErrAIDescribeImage() string {
+	return i18n.Say(func(l string) string { return In(l).ErrAIDescribeImage() })
+}
+
+// ErrAIDescribeImage says "This image format can’t be sent to the AI model"
+// in the language of msgs.
+func (msgs Messages) ErrAIDescribeImage() string {
+	return Catalog.Format(msgs.locale, "errAIDescribeImage", nil)
+}
+
+// ErrAIRequest says "The server answered with an error ({status}): {reason}"
+// in the language the app shows.
+func ErrAIRequest(status string, reason string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrAIRequest(status, reason) })
+}
+
+// ErrAIRequest says "The server answered with an error ({status}): {reason}"
+// in the language of msgs.
+func (msgs Messages) ErrAIRequest(status string, reason string) string {
+	return Catalog.Format(msgs.locale, "errAIRequest", map[string]any{"status": status, "reason": reason})
+}
+
+// ErrDescriptionEmpty says "The description can’t be empty"
+// in the language the app shows.
+func ErrDescriptionEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ErrDescriptionEmpty() })
+}
+
+// ErrDescriptionEmpty says "The description can’t be empty"
+// in the language of msgs.
+func (msgs Messages) ErrDescriptionEmpty() string {
+	return Catalog.Format(msgs.locale, "errDescriptionEmpty", nil)
+}
+
+// ErrDescriptionLong says "The description can’t be longer than {max, number} characters"
+// in the language the app shows.
+func ErrDescriptionLong(max int) string {
+	return i18n.Say(func(l string) string { return In(l).ErrDescriptionLong(max) })
+}
+
+// ErrDescriptionLong says "The description can’t be longer than {max, number} characters"
+// in the language of msgs.
+func (msgs Messages) ErrDescriptionLong(max int) string {
+	return Catalog.Format(msgs.locale, "errDescriptionLong", map[string]any{"max": max})
+}
+
+// DescribeTitle says "Image Description"
+// in the language the app shows.
+func DescribeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeTitle() })
+}
+
+// DescribeTitle says "Image Description"
+// in the language of msgs.
+func (msgs Messages) DescribeTitle() string {
+	return Catalog.Format(msgs.locale, "describeTitle", nil)
+}
+
+// DescribeCount says "{count, plural, one {# saved} other {# saved}}"
+// in the language the app shows.
+func DescribeCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).DescribeCount(count) })
+}
+
+// DescribeCount says "{count, plural, one {# saved} other {# saved}}"
+// in the language of msgs.
+func (msgs Messages) DescribeCount(count int) string {
+	return Catalog.Format(msgs.locale, "describeCount", map[string]any{"count": count})
+}
+
+// DescribeModel says "Model"
+// in the language the app shows.
+func DescribeModel() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeModel() })
+}
+
+// DescribeModel says "Model"
+// in the language of msgs.
+func (msgs Messages) DescribeModel() string {
+	return Catalog.Format(msgs.locale, "describeModel", nil)
+}
+
+// DescribePrompt says "Prompt"
+// in the language the app shows.
+func DescribePrompt() string {
+	return i18n.Say(func(l string) string { return In(l).DescribePrompt() })
+}
+
+// DescribePrompt says "Prompt"
+// in the language of msgs.
+func (msgs Messages) DescribePrompt() string {
+	return Catalog.Format(msgs.locale, "describePrompt", nil)
+}
+
+// DescribePromptDefault says "Default prompt"
+// in the language the app shows.
+func DescribePromptDefault() string {
+	return i18n.Say(func(l string) string { return In(l).DescribePromptDefault() })
+}
+
+// DescribePromptDefault says "Default prompt"
+// in the language of msgs.
+func (msgs Messages) DescribePromptDefault() string {
+	return Catalog.Format(msgs.locale, "describePromptDefault", nil)
+}
+
+// DescribeRun says "Describe"
+// in the language the app shows.
+func DescribeRun() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeRun() })
+}
+
+// DescribeRun says "Describe"
+// in the language of msgs.
+func (msgs Messages) DescribeRun() string {
+	return Catalog.Format(msgs.locale, "describeRun", nil)
+}
+
+// DescribeRunAgain says "Describe Again"
+// in the language the app shows.
+func DescribeRunAgain() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeRunAgain() })
+}
+
+// DescribeRunAgain says "Describe Again"
+// in the language of msgs.
+func (msgs Messages) DescribeRunAgain() string {
+	return Catalog.Format(msgs.locale, "describeRunAgain", nil)
+}
+
+// DescribeRunning says "Describing…"
+// in the language the app shows.
+func DescribeRunning() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeRunning() })
+}
+
+// DescribeRunning says "Describing…"
+// in the language of msgs.
+func (msgs Messages) DescribeRunning() string {
+	return Catalog.Format(msgs.locale, "describeRunning", nil)
+}
+
+// DescribeNeedSetup says "Set up an AI provider and model for describing images in Settings first."
+// in the language the app shows.
+func DescribeNeedSetup() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeNeedSetup() })
+}
+
+// DescribeNeedSetup says "Set up an AI provider and model for describing images in Settings first."
+// in the language of msgs.
+func (msgs Messages) DescribeNeedSetup() string {
+	return Catalog.Format(msgs.locale, "describeNeedSetup", nil)
+}
+
+// DescribeOpenSettings says "Open Settings"
+// in the language the app shows.
+func DescribeOpenSettings() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeOpenSettings() })
+}
+
+// DescribeOpenSettings says "Open Settings"
+// in the language of msgs.
+func (msgs Messages) DescribeOpenSettings() string {
+	return Catalog.Format(msgs.locale, "describeOpenSettings", nil)
+}
+
+// DescribeUnsaved says "Unsaved"
+// in the language the app shows.
+func DescribeUnsaved() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeUnsaved() })
+}
+
+// DescribeUnsaved says "Unsaved"
+// in the language of msgs.
+func (msgs Messages) DescribeUnsaved() string {
+	return Catalog.Format(msgs.locale, "describeUnsaved", nil)
+}
+
+// DescribeSave says "Save to Image"
+// in the language the app shows.
+func DescribeSave() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeSave() })
+}
+
+// DescribeSave says "Save to Image"
+// in the language of msgs.
+func (msgs Messages) DescribeSave() string {
+	return Catalog.Format(msgs.locale, "describeSave", nil)
+}
+
+// DescribeSaved says "Saved to image."
+// in the language the app shows.
+func DescribeSaved() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeSaved() })
+}
+
+// DescribeSaved says "Saved to image."
+// in the language of msgs.
+func (msgs Messages) DescribeSaved() string {
+	return Catalog.Format(msgs.locale, "describeSaved", nil)
+}
+
+// DescribeDiscard says "Discard"
+// in the language the app shows.
+func DescribeDiscard() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeDiscard() })
+}
+
+// DescribeDiscard says "Discard"
+// in the language of msgs.
+func (msgs Messages) DescribeDiscard() string {
+	return Catalog.Format(msgs.locale, "describeDiscard", nil)
+}
+
+// DescribeDeleteConfirm says "Delete this saved description? This can’t be undone."
+// in the language the app shows.
+func DescribeDeleteConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeDeleteConfirm() })
+}
+
+// DescribeDeleteConfirm says "Delete this saved description? This can’t be undone."
+// in the language of msgs.
+func (msgs Messages) DescribeDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "describeDeleteConfirm", nil)
+}
+
+// DescribeDeleted says "Deleted."
+// in the language the app shows.
+func DescribeDeleted() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeDeleted() })
+}
+
+// DescribeDeleted says "Deleted."
+// in the language of msgs.
+func (msgs Messages) DescribeDeleted() string {
+	return Catalog.Format(msgs.locale, "describeDeleted", nil)
+}
+
+// DescribeEmpty says "No saved descriptions yet."
+// in the language the app shows.
+func DescribeEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).DescribeEmpty() })
+}
+
+// DescribeEmpty says "No saved descriptions yet."
+// in the language of msgs.
+func (msgs Messages) DescribeEmpty() string {
+	return Catalog.Format(msgs.locale, "describeEmpty", nil)
+}

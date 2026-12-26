@@ -8,3 +8,7 @@ import "context"
 func convert(context.Context, string) ([]byte, error) {
 	return nil, errOriginal
 }
+
+func convertSize(context.Context, string, int) ([]byte, error) {
+	return nil, errOriginal
+}

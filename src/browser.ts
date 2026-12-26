@@ -4,6 +4,7 @@ import { Library, Tags, type Folder, type Image, type Listing, type TagImages } 
 import { byFolder, byName, folderIconURL, formatOf, formatSize, imageURL, inside, parentOf, sorted, thumbnailURL } from "./model";
 import { el, errorText, icon } from "./dom";
 import * as comfyui from "./comfyui";
+import * as describe from "./describe";
 import * as editing from "./editor";
 import * as filter from "./filter";
 import { messages } from "./locales";
@@ -40,6 +41,8 @@ const rows = new Map<string, HTMLElement>();
 let lastImage = "";
 // The list whose grid was drawn last.
 let gridOf: string | undefined;
+// Whether the image metadata list in the details sidebar is expanded.
+let detailsInfoOpen = false;
 
 // The images of the tag shown last, or why they can't be.
 let tagged: { name: string; images?: TagImages; error?: string } | null = null;
@@ -268,7 +271,10 @@ export function redraw() {
   render();
 }
 
-export function init() {
+let openAISettings = () => {};
+
+export function init(on: { openAISettings?: () => void } = {}) {
+  openAISettings = on.openAISettings ?? (() => {});
   comfyui.init();
   tags.init(
     (name) => void selectTag(name),
@@ -598,7 +604,8 @@ function showImage(image: Image, dir: string, tag?: string) {
   stage.append(img);
   content.replaceChildren(head, stage);
 
-  const list = el("dl");
+  const list = el("dl", "details-info");
+  list.id = "details-info";
   const field = (name: string, value: string | HTMLElement) =>
     list.append(el("dt", "muted", name), typeof value === "string" ? el("dd", "", value) : value);
   field(messages.detailName(), image.name);
@@ -609,8 +616,24 @@ function showImage(image: Image, dir: string, tag?: string) {
   field(messages.detailLocation(), image.path);
   const status = el("p", "status");
   status.setAttribute("role", "status");
-  const bar = el("header", "bar");
-  bar.append(el("h1", "", messages.details()));
+  const bar = el("header", "bar details-bar");
+  const heading = el("h1");
+  const toggle = el("button", "details-toggle", messages.details());
+  toggle.type = "button";
+  toggle.id = "toggle-details-info";
+  toggle.setAttribute("aria-controls", "details-info");
+  toggle.append(icon("chevron"));
+  const syncDetailsInfo = () => {
+    toggle.ariaExpanded = String(detailsInfoOpen);
+    list.hidden = !detailsInfoOpen;
+  };
+  toggle.addEventListener("click", () => {
+    detailsInfoOpen = !detailsInfoOpen;
+    syncDetailsInfo();
+  });
+  syncDetailsInfo();
+  heading.append(toggle);
+  bar.append(heading);
   const others = versions.list(image, {
     open: (version) => selectImage(version, dir, tag),
     // The one its list has, to go back to.
@@ -620,5 +643,14 @@ function showImage(image: Image, dir: string, tag?: string) {
       await load(dir);
     },
   });
-  details.append(bar, list, others, comfyui.panel(image), tagEditor.editor(image), tags.exportButton([image], status), status);
+  details.append(
+    bar,
+    list,
+    others,
+    comfyui.panel(image),
+    describe.panel(image, { openSettings: openAISettings }),
+    tagEditor.editor(image),
+    tags.exportButton([image], status),
+    status,
+  );
 }

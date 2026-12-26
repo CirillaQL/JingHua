@@ -566,6 +566,45 @@ button.tile[aria-pressed="true"] {
 
 /* ---- Details ---- */
 
+.details-bar {
+  padding-inline: 0.5rem calc(0.5rem + var(--mygo-titlebar-inset-right, 0px));
+}
+
+.details-bar h1 {
+  flex: 1;
+  min-width: 0;
+}
+
+button.details-toggle {
+  --app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button.details-toggle:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* Down to show, up to hide — matching .disclosure-toggle. */
+.details-toggle .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--muted);
+  transform: rotate(90deg);
+}
+
+.details-toggle[aria-expanded="true"] .icon {
+  transform: rotate(-90deg);
+}
+
 .details > :not(.bar) {
   margin: 0 1rem;
 }
@@ -993,6 +1032,224 @@ button.version-open[aria-current="true"] {
 .comfyui-panel > .status {
   margin-top: 0.5rem;
   font-size: 0.82rem;
+}
+
+/* ---- AI image description (reverse-prompting) ---- */
+
+.details .describe-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.describe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.describe-head > .muted {
+  font-size: 0.78rem;
+}
+
+.describe-note {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin-bottom: 0.5rem;
+}
+
+.describe-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.45rem;
+}
+
+.describe-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+}
+
+.describe-field select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.3rem 1.5rem 0.3rem 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23808690' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    right 0.4rem center / 0.9rem no-repeat;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+
+.describe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+
+.describe-actions > button {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.82rem;
+}
+
+.describe-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.describe-run .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.describe-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.describe-draft {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 6rem;
+  max-height: 12rem;
+  padding: 0.55rem 0.65rem;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: inherit;
+  background: var(--side);
+  border: 0;
+  border-radius: var(--round);
+}
+
+.describe-draft:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.describe-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.describe-card-head > .badge {
+  flex: none;
+}
+
+.describe-meta-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.describe-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.76rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.describe-time {
+  font-size: 0.72rem;
+}
+
+.describe-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.describe-card-actions > button {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+.describe-panel > .status {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.describe-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.describe-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.describe-item-tools {
+  display: flex;
+  flex: none;
+  gap: 0.1rem;
+  margin: -0.15rem -0.2rem 0 0;
+}
+
+.describe-item-tools > .icon-button {
+  padding: 0.2rem;
+}
+
+.describe-item-tools > .icon-button .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.describe-text {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 8.5rem;
+  padding: 0.55rem 0.65rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  background: var(--side);
+  border: 0;
+  border-radius: var(--round);
+}
+
+.describe-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.4rem;
+  font-size: 0.8rem;
 }
 
 .comfyui-dialog {

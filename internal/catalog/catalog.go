@@ -94,6 +94,21 @@ var migrations = [][]string{
 		`ALTER TABLE images ADD COLUMN edit_note TEXT NOT NULL DEFAULT ''`,
 		`CREATE INDEX images_group ON images(group_id)`,
 	},
+	{
+		// Saved AI reverse-prompting descriptions for an image; an image may
+		// have many over time.
+		`CREATE TABLE image_descriptions (
+			id INTEGER PRIMARY KEY,
+			image_id INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+			text TEXT NOT NULL,
+			provider TEXT NOT NULL DEFAULT '',
+			model TEXT NOT NULL DEFAULT '',
+			prompt_name TEXT NOT NULL DEFAULT '',
+			prompt_text TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL
+		) STRICT`,
+		`CREATE INDEX image_descriptions_image ON image_descriptions(image_id, created_at DESC, id DESC)`,
+	},
 }
 
 // shownImages are the images that stand for themselves: of the versions of
@@ -336,6 +351,10 @@ func (c *Catalog) adopt(r *record, image library.Image) error {
 		}
 		_, err := tx.Execute(`INSERT INTO image_tags (image_id, tag_id, origin)
 			SELECT ?, tag_id, origin FROM image_tags WHERE image_id = ?`, n.id, r.id)
+		if err == nil {
+			_, err = tx.Execute(`INSERT INTO image_descriptions (image_id, text, provider, model, prompt_name, prompt_text, created_at)
+				SELECT ?, text, provider, model, prompt_name, prompt_text, created_at FROM image_descriptions WHERE image_id = ?`, n.id, r.id)
+		}
 		if err == nil && current {
 			err = setCurrent(tx, n)
 		}

@@ -2,6 +2,7 @@
 import { onLocaleChange } from "mygo-runtime";
 import * as ai from "./ai";
 import * as browser from "./browser";
+import * as describe from "./describe";
 import { closeOnBackdrop } from "./dom";
 import { translate } from "./i18n";
 import { messages } from "./locales";
@@ -78,13 +79,17 @@ showSidebar.addEventListener("click", () => toggleSidebar(true));
 
 // While the dialog is open, the panes behind it can't be used: errors show in
 // the dialog then.
-function openSettings() {
+function openSettings(tabID?: string) {
+  if (tabID) {
+    const tab = categories.find((c) => c.id === tabID);
+    if (tab) selectCategory(tab);
+  }
   if (settings.open) return;
   panels.prepend(errorBox);
   settings.showModal();
 }
 
-showSettings.addEventListener("click", openSettings);
+showSettings.addEventListener("click", () => openSettings());
 // The categories at the left: each is a tab that shows its panel.
 function selectCategory(category: HTMLButtonElement) {
   for (const c of categories) {
@@ -115,9 +120,12 @@ categories.forEach((category, i) => {
 
 $("#close-settings").addEventListener("click", () => settings.close());
 closeOnBackdrop(settings);
-settings.addEventListener("close", () => main.prepend(errorBox));
+settings.addEventListener("close", () => {
+  main.prepend(errorBox);
+  describe.refreshConfig();
+});
 
-browser.init();
+browser.init({ openAISettings: () => openSettings("tab-ai") });
 void ai.init();
 void prompts.init();
 
