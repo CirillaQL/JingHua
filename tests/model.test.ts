@@ -5,7 +5,7 @@ import { byFolder, byName, commonTags, contrast, countTags, filterByTags, export
 const image = (name: string) => ({ path: `/p/${name}`, name, size: 1, modTime: "2026-01-02T03:04:05+01:00" });
 
 // The runtime a MyGo window gives its pages, as far as the model reads it.
-const runtime = { locale: "en" };
+const runtime = { locale: "en", platform: "darwin" };
 Object.assign(globalThis, { mygo: runtime });
 
 test("names are ordered as the language does", () => {
@@ -54,6 +54,33 @@ test("folderIconURL keeps any path whole", () => {
   const url = new URL(folderIconURL(path));
   expect(url.pathname).toBe("/icon");
   expect(url.searchParams.get("path")).toBe(path);
+});
+
+test("image and icon URLs use http://<scheme>.localhost on Windows", () => {
+  const img = { ...image("x"), path: "C:\\图片\\a b&c.png" };
+  try {
+    runtime.platform = "darwin";
+    for (const raw of [imageURL(img), thumbnailURL(img), folderIconURL("C:\\图片")]) {
+      const url = new URL(raw);
+      expect(url.protocol).toBe("local-image:");
+      expect(url.host).toBe("localhost");
+    }
+
+    runtime.platform = "win32";
+    for (const [raw, at, wantPath] of [
+      [imageURL(img), "/", img.path],
+      [thumbnailURL(img), "/thumbnail", img.path],
+      [folderIconURL("C:\\图片"), "/icon", "C:\\图片"],
+    ] as const) {
+      const url = new URL(raw);
+      expect(url.protocol).toBe("http:");
+      expect(url.host).toBe("local-image.localhost");
+      expect(url.pathname).toBe(at);
+      expect(url.searchParams.get("path")).toBe(wantPath);
+    }
+  } finally {
+    runtime.platform = "darwin";
+  }
 });
 
 test("formatSize", () => {

@@ -1,5 +1,5 @@
 // What the browser shows, apart from the page, so that it can be tested.
-import { locale } from "mygo-runtime";
+import { isMyGo, locale, runtime } from "mygo-runtime";
 import { messages, type Messages } from "./locales";
 import type { ExportResult, Group, Image, Listing, Tag, Tagged } from "./mygo";
 
@@ -37,6 +37,13 @@ export function byFolder(images: Image[]): Image[] {
     .flatMap((f) => f.own);
 }
 
+function localImageOrigin(): string {
+  // On Windows, WebView2 serves custom schemes at http://<scheme>.localhost/.
+  return isMyGo() && runtime().platform === "win32"
+    ? "http://local-image.localhost"
+    : "local-image://localhost";
+}
+
 /** imageURL is where the app serves image; it changes when the file does. */
 export function imageURL(image: Image): string {
   return address("/", image);
@@ -49,12 +56,12 @@ export function thumbnailURL(image: Image): string {
 
 /** folderIconURL is where the app serves the system's icon of a folder. */
 export function folderIconURL(path: string): string {
-  return `local-image://localhost/icon?${new URLSearchParams({ path })}`;
+  return `${localImageOrigin()}/icon?${new URLSearchParams({ path })}`;
 }
 
 function address(at: string, image: Image): string {
   const query = new URLSearchParams({ path: image.path, v: image.modTime });
-  return `local-image://localhost${at}?${query}`;
+  return `${localImageOrigin()}${at}?${query}`;
 }
 
 export function formatSize(bytes: number): string {
