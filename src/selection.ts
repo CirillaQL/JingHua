@@ -20,6 +20,9 @@ let shown: Image[] = [];
 const selected = new Set<string>();
 // Where a range starts: the image selected last.
 let anchor = "";
+let preview = false;
+let pendingPreview: number | undefined;
+let inspect: (image?: Image) => void = () => {};
 let changed: () => Promise<void> = async () => {};
 
 const body = el("div", "tagging-body");
@@ -27,16 +30,19 @@ const hint = el("p", "muted");
 let count = el("span");
 let picker = tagPicker(addTags);
 
-export function init(onChange: typeof changed) {
+export function init(onChange: typeof changed, onInspect: typeof inspect) {
+  inspect = onInspect;
   changed = onChange;
   redraw();
   document.addEventListener("keydown", (e) => {
     const target = e.target as HTMLElement;
     if (!content.querySelector(".grid") || document.querySelector("dialog[open]") || e.isComposing) return;
+    if (target.matches("input, select, textarea")) return;
+    if (e.key === "Escape") window.clearTimeout(pendingPreview);
     if (e.key === "Escape" && selected.size) {
       e.preventDefault();
       clear();
-    } else if (e.key === "a" && (e.metaKey || e.ctrlKey) && !target.matches("input, select, textarea")) {
+    } else if (e.key === "a" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       selectAll();
     }
@@ -50,6 +56,7 @@ export function setList(id: string | undefined) {
   if (id === list) return;
   list = id;
   selected.clear();
+  preview = false;
   anchor = "";
   picker.say("");
   picker.unpick();
@@ -74,17 +81,44 @@ export function setShown(images: Image[]) {
   update();
 }
 
-/** mark makes tile one that can be selected; open is what a click does
- * otherwise. */
+/** A normal click inspects one image. Its check and modifier keys start
+ * a batch selection. Double click or Enter opens the full viewer. */
 export function mark(tile: HTMLButtonElement, image: Image, open: () => void) {
   const check = el("span", "check");
   check.title = messages.select();
   check.append(icon("check"));
   tile.append(check);
+  const single = () => {
+    if (!tile.isConnected) return;
+    preview = true;
+    selected.clear();
+    selected.add(image.path);
+    anchor = image.path;
+    picker.unpick();
+    rightbar.setOpen(false);
+    update();
+    tile.scrollIntoView({ block: "nearest" });
+  };
+  tile.addEventListener("dblclick", (e) => {
+    window.clearTimeout(pendingPreview);
+    if (!check.contains(e.target as Node) && !e.shiftKey && !e.metaKey && !e.ctrlKey) open();
+  });
+  tile.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      window.clearTimeout(pendingPreview);
+      open();
+    }
+  });
   tile.addEventListener("click", (e) => {
+    window.clearTimeout(pendingPreview);
     if (e.shiftKey && selected.size) selectRange(image.path);
-    else if (selected.size || e.metaKey || e.ctrlKey || check.contains(e.target as Node)) toggle(image.path);
-    else open();
+    else if ((!preview && selected.size) || e.metaKey || e.ctrlKey || check.contains(e.target as Node)) toggle(image.path);
+    else if (e.detail === 1 && document.getElementById("rightbar")!.hidden) {
+      // Opening the inspector moves the grid. Give the second pointer click
+      // a chance to hit the same tile before the columns reflow.
+      pendingPreview = window.setTimeout(single, 230);
+    } else if (e.detail < 2) single();
   });
 }
 
@@ -95,7 +129,11 @@ export function update() {
   for (const tile of content.querySelectorAll<HTMLElement>(".tile")) {
     tile.ariaPressed = String(selected.has(tile.dataset.path!));
   }
+  if (!selected.size) preview = false;
+  inspect(preview ? shown.find(i => selected.has(i.path)) : undefined);
   count.textContent = messages.selected(selected.size);
+  const status = document.getElementById("gallery-selection");
+  if (status) status.textContent = selected.size ? count.textContent : "";
   body.hidden = selected.size === 0;
   hint.hidden = !body.hidden;
   // A tag that only some have is there to add to the others.
@@ -128,7 +166,9 @@ export function redraw() {
 /** select changes the selection. The first image selected opens the sidebar,
  * which may be closed again. */
 function select(change: () => void) {
-  const none = selected.size === 0;
+  window.clearTimeout(pendingPreview);
+  const none = preview || selected.size === 0;
+  preview = false;
   change();
   picker.say("");
   update();
@@ -153,7 +193,7 @@ function selectAll() {
   select(() => shown.forEach((i) => selected.add(i.path)));
 }
 
-function clear() {
+export function clear() {
   select(() => selected.clear());
 }
 

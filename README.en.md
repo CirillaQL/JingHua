@@ -11,7 +11,8 @@ Keep your photos, reference images, and generated images in their existing folde
 
 ## Features
 
-- **Browse folders:** Use the folder tree, image list or full-size view, and details pane. Browse images from nested folders together.
+- **Browse the gallery.** Click a thumbnail to see details. Double-click or press Enter to open the full image. Use the circles on thumbnails to select several images and press Esc to clear the selection.
+- **Find images.** Search the current list by filename or tag, include subfolders, and sort by modification time, name, or size. Drag the slider at the bottom right to resize thumbnails.
 - **Organize with tags:** Group and color tags, apply them in batches, filter by multiple tags, and merge tags. XMP export is implemented, but its button is currently hidden by default.
 - **Edit without overwriting originals:** Rotate, flip, or crop JPEGs and static PNGs. Save each edit as a new version alongside the original and choose which version is current.
 - **Inspect ComfyUI workflows:** Read prompts, models, LoRAs, and sampler settings from images with embedded workflow metadata. View, copy, or export the full JSON.

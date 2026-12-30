@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { messagesIn } from "../src/locales";
-import { byFolder, byName, commonTags, contrast, countTags, filterByTags, exportMessage, formatOf, folderIconURL, formatSize, groupTags, hexOf, hsvToRGB, imageURL, inside, parentOf, parseHex, rangeOf, rgbToHSV, sorted, splitTags, taggedMessage, tagPalette, textOn, thumbnailURL } from "../src/model";
+import { byFolder, byName, galleryImages, commonTags, contrast, countTags, filterByTags, exportMessage, formatOf, folderIconURL, formatSize, groupTags, hexOf, hsvToRGB, imageURL, inside, parentOf, parseHex, rangeOf, rgbToHSV, sorted, splitTags, taggedMessage, tagPalette, textOn, thumbnailURL } from "../src/model";
 
 const image = (name: string) => ({ path: `/p/${name}`, name, size: 1, modTime: "2026-01-02T03:04:05+01:00" });
 
@@ -215,4 +215,21 @@ test("common tags are those that every image has", () => {
   expect([...commonTags(["a", "b", "c"], tagsOf)]).toEqual(["cat"]);
   expect(commonTags(["a", "none"], tagsOf).size).toBe(0);
   expect(commonTags([], tagsOf).size).toBe(0);
+});
+
+test("gallery matches a partial filename or tag, ignoring case and outer spaces", () => {
+  const a = image("Forest.jpg"), b = image("lake.png"), c = image("other.png");
+  const tags = { [b.path]: ["Fog", "FOREST", "湖泊"] };
+  expect(galleryImages([a, b, c], tags, "  fOrEs  ", "name")).toEqual([a, b]);
+  expect(galleryImages([a, b, c], tags, "湖", "name")).toEqual([b]);
+  expect(galleryImages([a, b, c], tags, "  ", "name")).toEqual([a, b, c]);
+});
+
+test("gallery sorts by instant or bytes descending without changing source order", () => {
+  const a = { ...image("a"), size: 20 };
+  const b = { ...image("b"), size: 10, modTime: "2026-01-02T03:02:05Z" };
+  const input = [a, b];
+  expect(galleryImages(input, {}, "", "modified")).toEqual([b, a]);
+  expect(galleryImages(input, {}, "", "size")).toEqual([a, b]);
+  expect(input).toEqual([a, b]);
 });

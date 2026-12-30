@@ -1,22 +1,17 @@
-/*
- * Flat: plain areas of color, set apart by lines and shades of gray. Only
- * what is clicked has round corners, the buttons and the rows of the tree, the
- * tags and their inputs, and the dialogs with the boxes in them; nothing casts
- * a shadow. Only tags have colors of their own. The panes fill the window, up under its controls.
- */
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
 
   /* --bg is the window's color too, until the page paints (main.go). */
   --bg: #ffffff;
-  --side: #eef0f2;
-  --hover: #e6e8eb;
-  --selected: #d9dce0;
-  --line: #dfe2e6;
-  --fg: #1d1f23;
-  --muted: #676d78;
-  --accent: #2468d8;
+  --side: #f3f6f6;
+  --inspector: #f8fafa;
+  --hover: #e8eeee;
+  --selected: #ddefea;
+  --line: #e0e6e6;
+  --fg: #1b292b;
+  --muted: #607075;
+  --accent: #116961;
   --on-accent: #ffffff;
   --ok: #137a3d;
   --bad: #c9281c;
@@ -28,19 +23,20 @@
 
   /* The height of the bar at the top of each pane, which holds the window's
      controls and drags the window. */
-  --bar: max(var(--mygo-titlebar-height, 0px), 44px);
+  --bar: max(var(--mygo-titlebar-height, 0px), 56px);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1b1c1f;
     --side: #232529;
+    --inspector: #202425;
     --hover: #2d3035;
-    --selected: #3b3f46;
+    --selected: #244740;
     --line: #34373d;
     --fg: #e8eaed;
     --muted: #9ba1ac;
-    --accent: #6ea3ff;
+    --accent: #75d0bf;
     --on-accent: #10131a;
     --ok: #4ccb7f;
     --bad: #ff7b70;
@@ -96,7 +92,9 @@ h2 {
   height: 1.1rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- Buttons ---- */
@@ -150,12 +148,12 @@ button:disabled {
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 204px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
 .app:is(.has-details, .has-rightbar) {
-  grid-template-columns: 250px minmax(0, 1fr) 260px;
+  grid-template-columns: 204px minmax(0, 1fr) 260px;
 }
 
 .app.no-sidebar {
@@ -212,47 +210,12 @@ button:disabled {
   margin-left: auto;
 }
 
-.bar-actions > button:not(.icon-button) {
-  padding-block: 0.25rem;
-}
-
-.nested .icon {
-  display: none;
-}
-
-/* Where there is little room, an icon does for the longest button. */
-@container content (max-width: 560px) {
-  .nested .icon {
-    display: block;
-    height: calc(0.86rem * 1.4); /* as high as the text of the others */
-  }
-
-  .nested span {
-    display: none;
-  }
-
-  .bar-actions > button.nested {
-    padding-inline: 0.5rem;
-  }
-}
-
-/* And where there is less still, the title is worth more than the count. */
-@container content (max-width: 430px) {
-  .bar:has(.nested) > .muted {
-    display: none;
-  }
-}
-
-.bar-actions > .icon-button {
-  margin-right: -0.3rem;
-}
-
 .bar > button:last-child:not(:first-child) {
   margin-left: auto;
 }
 
 /* Windows has the window's controls at the right: over the last pane. */
-.app:not(.has-details, .has-rightbar) .content > .bar {
+.app:not(.has-details, .has-rightbar) :is(.content > .bar:not(.gallery-head), #navigation) {
   padding-right: calc(1rem + var(--mygo-titlebar-inset-right, 0px));
 }
 
@@ -284,7 +247,7 @@ button:disabled {
   transform: translateY(-50%);
 }
 
-.no-sidebar :is(.content > .bar, main > .error) {
+.no-sidebar :is(.content > .bar:not(.gallery-head), #navigation, main > .error) {
   padding-left: calc(2.8rem + var(--mygo-titlebar-inset-left, 0px));
 }
 
@@ -338,10 +301,14 @@ button.category,
 }
 
 .row {
-  gap: 0.4rem;
-  padding: 0 0.5rem 0 calc(0.2rem + var(--level) * 0.9rem);
+  gap: 6px;
+  padding: 0 12px 0 calc(6px + var(--level) * 17px);
+  margin: 0 10px 2px;
+  width: calc(100% - 20px);
+  height: 34px;
+  font-size: 13px;
   content-visibility: auto;
-  contain-intrinsic-height: 1.9rem;
+  contain-intrinsic-height: 34px;
 }
 
 .row:hover,
@@ -374,14 +341,21 @@ button.category[aria-selected="true"] {
   transform: rotate(90deg);
 }
 
-.folder-icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
+.row > .icon {
+  width: 17px;
+  color: var(--muted);
 }
 
-.row > .icon {
-  width: 20px;
+.row[aria-selected="true"],
+.row[aria-selected="true"] > .icon-folder {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sidebar .count {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 
 .row > .icon-warning {
@@ -396,7 +370,7 @@ button.category[aria-selected="true"] {
 
 .sidebar > footer {
   flex: none;
-  padding-block: 0.35rem;
+  padding-block: 11px;
   border-top: 1px solid var(--line);
 }
 
@@ -414,49 +388,75 @@ button.category[aria-selected="true"] {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  padding: 0 0.5rem 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile, 180px)), 1fr));
+  gap: 22px 16px;
+  padding: 4px 22px 20px;
 }
 
 button.tile {
   display: grid;
-  grid-template-rows: 130px auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   position: relative;
-  gap: 0.4rem;
+  gap: 9px 5px;
   min-width: 0;
-  padding: 0.5rem;
+  /* Paint containment clips an outline outside the tile. Leave room for it. */
+  padding: 4px;
+  margin: -4px;
+  text-align: left;
+  font-size: 12px;
   color: inherit;
   background: none;
   border: 0;
   content-visibility: auto;
-  contain-intrinsic-height: 170px;
+  contain-intrinsic-height: auto 171px;
+  scroll-margin-block: 72px 8px;
+}
+
+.tile > :is(img, .broken) {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--round);
+  background: var(--side);
 }
 
 button.tile:hover:not(:disabled) {
-  background: var(--hover);
+  background: none;
+  color: var(--accent);
 }
 
-button.tile[aria-pressed="true"] {
-  background: var(--selected);
+.tile:hover > :is(img, .broken) {
+  outline: 1px solid var(--muted);
+  outline-offset: 2px;
 }
 
-/* The mark that selects: there on hover, and on every tile while selecting. */
+.tile[aria-pressed="true"] > :is(img, .broken) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tile[aria-pressed="true"] .name {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .tile .check {
   position: absolute;
-  top: 0.4rem;
-  left: 0.4rem;
+  top: 12px;
+  left: 12px;
   display: grid;
   place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 20px;
+  height: 20px;
   color: transparent;
   background: var(--bg);
   border: 1px solid var(--muted);
-  border-radius: var(--round);
+  border-radius: 50%;
   opacity: 0;
 }
 
-:is(.tile:hover, .tile:focus-visible, .selecting .tile) .check {
+:is(.tile:hover, .tile:focus-visible, .tile[aria-pressed="true"]) .check {
   opacity: 1;
 }
 
@@ -467,40 +467,36 @@ button.tile[aria-pressed="true"] {
 }
 
 .check .icon {
-  width: 1rem;
-  height: 1rem;
+  width: 14px;
   stroke-width: 2;
-}
-
-.tile img {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  object-fit: contain;
 }
 
 .tile .broken {
   display: grid;
   place-items: center;
-  font-size: 0.8rem;
   color: var(--muted);
 }
 
 .tile .name {
-  font-size: 0.8rem;
+  padding-left: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* How many versions the image has, after its name. */
-.tile:has(.versions) {
-  grid-template-columns: minmax(0, 1fr) auto;
+.tag-dots {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 4px;
 }
 
-.tile > :is(img, .broken) {
-  grid-column: 1 / -1;
+.tag-dots i.tag-color {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tag);
 }
 
 .tile .versions {
@@ -852,28 +848,78 @@ button.tag-color {
   font-size: 0.82rem;
 }
 
-.tags {
-  flex: none;
-  max-height: 35%;
+.side-heading {
   display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-}
-
-.tags h2 {
-  padding: 0.6rem 1rem 0.3rem;
-  font-size: 0.78rem;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 32px;
+  padding-inline: 20px 16px;
   color: var(--muted);
 }
 
-.tags .bad {
-  padding: 0 1rem 0.6rem;
-  font-size: 0.82rem;
+.side-heading h2 {
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.tag-list {
+.sidebar .bar {
+  padding-right: 24px;
+}
+
+.sidebar {
+  border-right: 1px solid var(--line);
+}
+
+.tags {
+  height: 43.4%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tags:has(#tags[hidden]) {
+  height: auto;
+}
+
+.tags::before {
+  content: "";
+  margin-inline: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.tags .side-heading {
+  height: 44px;
+}
+
+#tags {
   overflow: auto;
-  padding: 0.2rem 1rem 0.8rem;
+  padding: 0 10px;
+}
+
+#tags .tag-chip {
+  align-items: center;
+  width: 100%;
+  height: 35px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  padding: 0 12px 0 15px;
+  border: 0;
+  gap: 14px;
+}
+
+#tags .tag-chip:hover { background: var(--hover); }
+#tags .tag-chip[aria-pressed="true"] { background: var(--selected); }
+
+#tags .tag-chip::before,
+.inspection .chip::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tag);
 }
 
 .status:empty {

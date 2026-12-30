@@ -6,6 +6,7 @@ import { messages } from "./locales";
 const app = document.querySelector<HTMLElement>("#app")!;
 const panel = document.querySelector<HTMLElement>("#rightbar")!;
 
+const inspector = document.querySelector<HTMLElement>("#inspector")!;
 let open = false;
 // Whether a list shows, which the sidebar belongs to.
 let listed = false;
@@ -16,7 +17,12 @@ export function init(onOpen: () => void) {
   opened = onOpen;
 }
 
-export const isOpen = () => open;
+export function inspect(view?: HTMLElement) {
+  inspector.replaceChildren(...(view ? [view] : []));
+  if (view) open = false;
+  update();
+  panel.scrollTop = 0;
+}
 
 export function setOpen(now: boolean) {
   if (now === open) return;
@@ -39,10 +45,10 @@ export function setActive(now: boolean) {
 
 /** button shows and hides the sidebar. */
 export function button(): HTMLButtonElement {
-  const b = el("button", "icon-button");
+  const b = el("button", "secondary filter-button");
   b.id = "toggle-rightbar";
   b.type = "button";
-  b.append(icon("panelRight"));
+  b.append(icon("filter"), el("span", "", messages.filter()), icon("chevron"));
   b.addEventListener("click", () => setOpen(!open));
   label(b);
   return b;
@@ -55,7 +61,8 @@ function label(b: HTMLElement) {
 }
 
 function update() {
-  panel.hidden = !open || !listed;
+  inspector.hidden = open || !inspector.childElementCount;
+  panel.hidden = !listed || (!open && inspector.hidden);
   app.classList.toggle("has-rightbar", !panel.hidden);
   const b = document.getElementById("toggle-rightbar");
   if (b) label(b);

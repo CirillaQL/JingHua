@@ -2,7 +2,7 @@
 // the sidebar of a list.
 import { Tags, type Image } from "./mygo";
 import { byName, taggedMessage } from "./model";
-import { el, errorText } from "./dom";
+import { el, errorText, icon } from "./dom";
 import { messages } from "./locales";
 import { disclosure, tagPicker, type TagPicker } from "./tagpicker";
 import * as tags from "./tags";
@@ -23,7 +23,7 @@ export function renamed(from: string, to?: string) {
 }
 
 /** editor shows the tags of image, to add to and remove from. */
-export function editor(image: Image): HTMLElement {
+export function editor(image: Image, onEdited?: () => void): HTMLElement {
   const root = el("section", "tag-editor");
   const chips = el("div", "chips");
 
@@ -41,7 +41,23 @@ export function editor(image: Image): HTMLElement {
   // What went wrong but in adding, as that may be hidden.
   const problem = el("p", "status bad");
   problem.setAttribute("role", "alert");
-  root.append(el("h2", "", messages.tags()), chips, problem, disclosure("h3", ...picker.parts));
+  const add = el("button", "secondary add-chip");
+  add.type = "button";
+  add.ariaLabel = add.title = messages.tagAddLabel();
+  add.append(icon("plus"));
+  const body = el("div", "disclosure-body");
+  body.hidden = true;
+  add.ariaExpanded = "false";
+  add.addEventListener("click", () => {
+    body.hidden = !body.hidden;
+    add.ariaExpanded = String(!body.hidden);
+  });
+  if (onEdited) {
+    body.append(...picker.parts);
+    root.append(el("h2", "", messages.galleryTags()), chips, problem, body);
+  } else {
+    root.append(el("h2", "", messages.tags()), chips, problem, disclosure("h3", ...picker.parts));
+  }
 
   const show = (names: string[]) => {
     chips.replaceChildren(
@@ -60,7 +76,8 @@ export function editor(image: Image): HTMLElement {
         return chip;
       }),
     );
-    if (names.length === 0) chips.append(el("span", "muted", messages.tagsNone()));
+    if (onEdited) chips.append(add);
+    else if (names.length === 0) chips.append(el("span", "muted", messages.tagsNone()));
     picker.setHas(new Set(names));
     // Those added, so that they don't come back picked once taken off.
     picker.unpick(names);
@@ -69,13 +86,14 @@ export function editor(image: Image): HTMLElement {
   // Changes run one after the other, so that the last answer is the last
   // state.
   let queue = Promise.resolve();
-  const run = (call: () => Promise<string[]>) =>
+  const run = (call: () => Promise<string[]>, edited = true) =>
     (queue = queue.then(async () => {
       try {
         const names = await call();
         problem.textContent = "";
         await tags.refresh(); // for the colors of new ones
         show(names);
+        if (edited) onEdited?.();
       } catch (err) {
         problem.textContent = errorText(err);
         await tags.refresh();
@@ -83,7 +101,7 @@ export function editor(image: Image): HTMLElement {
       }
     }));
 
-  const load = () => run(() => Tags.of(image.path));
+  const load = () => run(() => Tags.of(image.path), false);
   current = { root, picker, reload: () => void load() };
   void load();
   return root;

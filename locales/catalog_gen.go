@@ -35,6 +35,186 @@ type Messages struct{ locale string }
 // source language.
 func In(locale string) Messages { return Messages{locale} }
 
+// GallerySearch says "Search images or tags"
+// in the language the app shows.
+func GallerySearch() string {
+	return i18n.Say(func(l string) string { return In(l).GallerySearch() })
+}
+
+// GallerySearch says "Search images or tags"
+// in the language of msgs.
+func (msgs Messages) GallerySearch() string {
+	return Catalog.Format(msgs.locale, "gallerySearch", nil)
+}
+
+// GalleryBack says "Back"
+// in the language the app shows.
+func GalleryBack() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryBack() })
+}
+
+// GalleryBack says "Back"
+// in the language of msgs.
+func (msgs Messages) GalleryBack() string {
+	return Catalog.Format(msgs.locale, "galleryBack", nil)
+}
+
+// GalleryForward says "Forward"
+// in the language the app shows.
+func GalleryForward() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryForward() })
+}
+
+// GalleryForward says "Forward"
+// in the language of msgs.
+func (msgs Messages) GalleryForward() string {
+	return Catalog.Format(msgs.locale, "galleryForward", nil)
+}
+
+// GalleryTags says "Tags"
+// in the language the app shows.
+func GalleryTags() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryTags() })
+}
+
+// GalleryTags says "Tags"
+// in the language of msgs.
+func (msgs Messages) GalleryTags() string {
+	return Catalog.Format(msgs.locale, "galleryTags", nil)
+}
+
+// GallerySort says "Sort by"
+// in the language the app shows.
+func GallerySort() string {
+	return i18n.Say(func(l string) string { return In(l).GallerySort() })
+}
+
+// GallerySort says "Sort by"
+// in the language of msgs.
+func (msgs Messages) GallerySort() string {
+	return Catalog.Format(msgs.locale, "gallerySort", nil)
+}
+
+// GalleryNested says "Include subfolders"
+// in the language the app shows.
+func GalleryNested() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryNested() })
+}
+
+// GalleryNested says "Include subfolders"
+// in the language of msgs.
+func (msgs Messages) GalleryNested() string {
+	return Catalog.Format(msgs.locale, "galleryNested", nil)
+}
+
+// GalleryZoom says "Thumbnail size"
+// in the language the app shows.
+func GalleryZoom() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryZoom() })
+}
+
+// GalleryZoom says "Thumbnail size"
+// in the language of msgs.
+func (msgs Messages) GalleryZoom() string {
+	return Catalog.Format(msgs.locale, "galleryZoom", nil)
+}
+
+// GalleryTotal says "{count, plural, one {# image total} other {# images total}}"
+// in the language the app shows.
+func GalleryTotal(count int) string {
+	return i18n.Say(func(l string) string { return In(l).GalleryTotal(count) })
+}
+
+// GalleryTotal says "{count, plural, one {# image total} other {# images total}}"
+// in the language of msgs.
+func (msgs Messages) GalleryTotal(count int) string {
+	return Catalog.Format(msgs.locale, "galleryTotal", map[string]any{"count": count})
+}
+
+// GalleryInfo says "File information"
+// in the language the app shows.
+func GalleryInfo() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryInfo() })
+}
+
+// GalleryInfo says "File information"
+// in the language of msgs.
+func (msgs Messages) GalleryInfo() string {
+	return Catalog.Format(msgs.locale, "galleryInfo", nil)
+}
+
+// GalleryVersions says "Image versions"
+// in the language the app shows.
+func GalleryVersions() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryVersions() })
+}
+
+// GalleryVersions says "Image versions"
+// in the language of msgs.
+func (msgs Messages) GalleryVersions() string {
+	return Catalog.Format(msgs.locale, "galleryVersions", nil)
+}
+
+// GalleryView says "View image"
+// in the language the app shows.
+func GalleryView() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryView() })
+}
+
+// GalleryView says "View image"
+// in the language of msgs.
+func (msgs Messages) GalleryView() string {
+	return Catalog.Format(msgs.locale, "galleryView", nil)
+}
+
+// GalleryMore says "More actions"
+// in the language the app shows.
+func GalleryMore() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryMore() })
+}
+
+// GalleryMore says "More actions"
+// in the language of msgs.
+func (msgs Messages) GalleryMore() string {
+	return Catalog.Format(msgs.locale, "galleryMore", nil)
+}
+
+// GalleryCopyPath says "Copy path"
+// in the language the app shows.
+func GalleryCopyPath() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryCopyPath() })
+}
+
+// GalleryCopyPath says "Copy path"
+// in the language of msgs.
+func (msgs Messages) GalleryCopyPath() string {
+	return Catalog.Format(msgs.locale, "galleryCopyPath", nil)
+}
+
+// GalleryCopyName says "Copy file name"
+// in the language the app shows.
+func GalleryCopyName() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryCopyName() })
+}
+
+// GalleryCopyName says "Copy file name"
+// in the language of msgs.
+func (msgs Messages) GalleryCopyName() string {
+	return Catalog.Format(msgs.locale, "galleryCopyName", nil)
+}
+
+// GalleryEmpty says "No matching images or tags."
+// in the language the app shows.
+func GalleryEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).GalleryEmpty() })
+}
+
+// GalleryEmpty says "No matching images or tags."
+// in the language of msgs.
+func (msgs Messages) GalleryEmpty() string {
+	return Catalog.Format(msgs.locale, "galleryEmpty", nil)
+}
+
 // Files says "Files"
 // in the language the app shows.
 func Files() string {

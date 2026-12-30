@@ -244,3 +244,17 @@ export function exportMessage(r: ExportResult, say: Messages = messages): string
   if (r.failed.length) lines.push(say.exportFailed(r.failed.length, r.error ?? "", some(r.failed)));
   return lines.join("\n") || say.exportNothing();
 }
+
+export type GallerySort = "name" | "modified" | "size";
+
+/** Keep the folder order from browse for Name, including nested results. */
+export function galleryImages(
+  images: Image[], tags: Record<string, string[]>, query: string, order: GallerySort,
+): Image[] {
+  const term = query.trim().toLowerCase();
+  const matches = (value: string) => value.toLowerCase().includes(term);
+  const found = term ? images.filter((i) => matches(i.name) || tags[i.path]?.some(matches)) : images;
+  if (order === "name") return found;
+  const value = order === "size" ? (i: Image) => i.size : (i: Image) => Date.parse(i.modTime);
+  return [...found].sort((a, b) => value(b) - value(a) || byName(a, b));
+}

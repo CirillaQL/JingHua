@@ -5,18 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JingHua</title>
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/gallery.css" />
   </head>
   <body>
     <div id="app" class="app">
       <nav class="sidebar" data-t-label="files">
         <div class="bar">
           <div class="tools">
-            <button id="add-folder" class="icon-button" type="button" data-t-label="addFolder" data-t-title="addFolder"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h4.5l1.5 2h7v8.5h-13zM8 7v4.5M5.75 9.25h4.5" /></svg></button>
             <button id="hide-sidebar" class="icon-button" type="button" data-t-label="hideSidebar" data-t-title="hideSidebar"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" /></svg></button>
           </div>
         </div>
+        <header class="side-heading"><h2 data-t="folders"></h2>
+            <button id="add-folder" class="icon-button" type="button" data-t-label="addFolder" data-t-title="addFolder"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h4.5l1.5 2h7v8.5h-13zM8 7v4.5M5.75 9.25h4.5" /></svg></button>
+        </header>
         <div id="tree" class="tree" role="tree" data-t-label="folders"></div>
-        <section id="tags" class="tags" data-t-label="tags" hidden></section>
+        <section class="tags" data-t-label="galleryTags">
+          <header class="side-heading"><h2 data-t="galleryTags"></h2></header>
+          <div id="tags" hidden></div>
+        </section>
         <footer>
           <button id="open-settings" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h7M12.5 4.5h2M1.5 11.5h2M7.5 11.5h7M8.5 2.5h4v4h-4zM3.5 9.5h4v4h-4z" /></svg><span data-t="settings"></span></button>
         </footer>
@@ -24,11 +30,14 @@
       <button id="show-sidebar" class="icon-button" type="button" hidden data-t-label="showSidebar" data-t-title="showSidebar"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" /></svg></button>
       <main>
         <p id="error" class="error" role="alert" hidden></p>
+        <header id="navigation" class="bar" hidden></header>
         <section id="content" class="content"></section>
+        <footer id="gallery-status" hidden></footer>
       </main>
       <aside id="rightbar" class="rightbar" data-t-label="tags" hidden>
+        <div id="inspector" hidden></div>
         <header class="bar">
-          <h1 data-t="tags"></h1>
+          <h1 data-t="galleryTags"></h1>
         </header>
         <section id="tagging" class="tagging"></section>
         <section id="filter" class="filter"></section>

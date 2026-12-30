@@ -500,7 +500,7 @@ func main() {
 			// On macOS. Placed so, the window controls are in the middle of
 			// --mygo-titlebar-height, in line with what the bars hold;
 			// where the system puts them, they are above it.
-			TrafficLightPosition: &mygo.Point{X: 19, Y: 19},
+			TrafficLightPosition: &mygo.Point{X: 15, Y: 21},
 			// The page's --bg in src/style.css, until it paints.
 			BackgroundColor: "light-dark(#ffffff, #1b1c1f)",
 			// Opens where the user left it last time.

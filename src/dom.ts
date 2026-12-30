@@ -25,6 +25,14 @@ export function closeOnBackdrop(dialog: HTMLDialogElement) {
 
 // Line icons, drawn in a square of 16.
 const icons = {
+  search: "M11 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0m-1 3 4 4",
+  sort: "M2 3h7M2 7h5M2 11h3M12 3v10m-3-3 3 3 3-3",
+  filter: "M2 3h12l-4.8 5.4v4L6.8 14V8.4z",
+  grid: "M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5H14V14H9.5z",
+  expand: "M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4",
+  layers: "M8 2 1.5 5.5 8 9l6.5-3.5zM1.5 8.5 8 12l6.5-3.5M1.5 11.5 8 15l6.5-3.5",
+  more: "M3 8h.1M8 8h.1M13 8h.1",
+  sliders: "M1.5 4.5h7M12.5 4.5h2M1.5 11.5h2M7.5 11.5h7M8.5 2.5h4v4h-4zM3.5 9.5h4v4h-4z",
   check: "M3.5 8.5l3 3 6-7",
   chevron: "M6 3l5 5-5 5",
   copy: "M5.5 5.5h8v8h-8zM2.5 10.5v-8h8",

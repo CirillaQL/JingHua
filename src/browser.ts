@@ -1,11 +1,13 @@
 // The three panes: the tree of folders, the folder's images or
 // the one image selected, and that image's details.
 import { Library, Tags, type Folder, type Image, type Listing, type TagImages } from "./mygo";
-import { byFolder, byName, folderIconURL, formatOf, formatSize, imageURL, inside, parentOf, sorted, thumbnailURL } from "./model";
+import { byFolder, byName, formatOf, formatSize, imageURL, inside, parentOf, sorted, thumbnailURL } from "./model";
 import { el, errorText, icon } from "./dom";
 import * as comfyui from "./comfyui";
 import * as describe from "./describe";
 import * as editing from "./editor";
+import { gallery } from "./gallery";
+import { inspector } from "./inspector";
 import * as filter from "./filter";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
@@ -29,9 +31,6 @@ const content = $("#content");
 const details = $("#details");
 
 let roots: Folder[] = [];
-// The icons of folders, kept so that drawing the tree again does not load
-// them again.
-const folderIcons = new Map<string, Element>();
 let selection: Selection | null = null;
 const expanded = new Set<string>();
 const listings = new Map<string, Listing>();
@@ -184,6 +183,7 @@ async function tagChanged(from: string, to?: string) {
   selecting.renamed(from, to);
   tagEditor.renamed(from, to);
   await filter.refresh();
+  toolbar.renamed(from, to);
   if (selection?.kind !== "tag") return renderPanes();
   if (selection.name === from) {
     if (to !== undefined) await selectTag(to);
@@ -195,10 +195,11 @@ async function tagChanged(from: string, to?: string) {
   }
 }
 
-function selectImage(image: Image, dir: string, tag?: string) {
+function selectImage(image: Image, dir: string, tag?: string, edit = false) {
   selection = { kind: "image", image, dir, tag };
   markSelected();
   renderPanes();
+  if (edit && editing.canEdit(image)) editImage(image, dir, tag);
 }
 
 /**
@@ -210,12 +211,11 @@ export async function setRoots(folders: Folder[]) {
   const before = state();
   roots = folders;
   const granted = (path: string) => roots.some((r) => inside(path, r.path));
-  for (const path of [...expanded, ...listings.keys(), ...errors.keys(), ...folderIcons.keys()]) {
+  for (const path of [...expanded, ...listings.keys(), ...errors.keys()]) {
     if (granted(path)) continue;
     expanded.delete(path);
     listings.delete(path);
     errors.delete(path);
-    folderIcons.delete(path);
   }
   const path = selectedPath();
   if (path !== undefined && !granted(path)) selection = null;
@@ -263,12 +263,48 @@ export async function setRoots(folders: Folder[]) {
 /** redraw shows everything again, in the language of the moment. */
 export function redraw() {
   shown = "";
+  inspected = undefined;
+  rightbar.inspect();
   tags.redraw();
   tagManager.redraw();
   comfyui.redraw();
   filter.redraw();
   selecting.redraw();
   render();
+}
+
+const toolbar = gallery({
+  go: (at) => at.kind === "folder" ? void selectFolder(at.path) : void selectTag(at.name),
+  refresh: renderPanes,
+});
+
+let inspected: Image | undefined;
+function inspect(image?: Image) {
+  if (inspected === image) return;
+  inspected = image;
+  if (!image) return rightbar.inspect();
+  const at = selection;
+  rightbar.inspect(inspector(image, {
+    close: selecting.clear,
+    open: (version, edit) => {
+      const dir = at?.kind === "folder" ? at.path : parentOf(version.path);
+      selectImage(version, dir, at?.kind === "tag" ? at.name : undefined, edit);
+    },
+    edited: async () => {
+      if (at?.kind === "tag" && selection === at) await loadTag(at.name);
+      await filter.refresh();
+      renderPanes();
+    },
+  }));
+}
+
+function markTags() {
+  for (const tile of content.querySelectorAll<HTMLElement>(".tile")) {
+    const dots = tile.querySelector<HTMLElement>(".tag-dots")!;
+    const names = filter.imageTags(tile.dataset.path!);
+    dots.title = names.join(", ");
+    dots.replaceChildren(...names.slice(0, 3).map(name => tags.colored(el("i"), name)));
+  }
 }
 
 let openAISettings = () => {};
@@ -285,12 +321,16 @@ export function init(on: { openAISettings?: () => void } = {}) {
     },
   );
   tagManager.init(tagChanged);
-  filter.init(renderPanes, selecting.update);
+  $(".tags .side-heading").append(tagManager.button());
+  filter.init(renderPanes, () => {
+    selecting.update();
+    markTags();
+  });
   rightbar.init(() => void filter.refresh());
   selecting.init(async () => {
     await tags.refresh();
     await filter.refresh();
-  });
+  }, inspect);
 }
 
 // ---- Tree ----
@@ -298,24 +338,6 @@ export function init(on: { openAISettings?: () => void } = {}) {
 function render() {
   renderTree();
   renderPanes();
-}
-
-/** folderIcon is the system's icon of the folder at path. */
-function folderIcon(path: string): Element {
-  const known = folderIcons.get(path);
-  if (known) return known;
-  const img = el("img", "folder-icon");
-  img.alt = "";
-  img.draggable = false;
-  img.loading = "lazy"; // before src, or the icon loads at once
-  img.addEventListener("error", () => {
-    const plain = icon("folder");
-    folderIcons.set(path, plain);
-    img.replaceWith(plain);
-  });
-  img.src = folderIconURL(path);
-  folderIcons.set(path, img);
-  return img;
 }
 
 function row(path: string, name: string, level: number, image: Element): HTMLElement {
@@ -334,7 +356,9 @@ function row(path: string, name: string, level: number, image: Element): HTMLEle
 function addFolder(out: HTMLElement[], path: string, name: string, level: number, problem = false) {
   const open = expanded.has(path);
   const listing = listings.get(path);
-  const r = row(path, name, level, problem ? icon("warning") : folderIcon(path));
+  const r = row(path, name, level, problem ? icon("warning") : icon("folder"));
+  const count = listing?.images.length ?? roots.find(f => f.path === path && f.readable)?.imageCount;
+  if (count !== undefined) r.append(el("span", "count", count.toLocaleString()));
   r.addEventListener("click", () => void selectFolder(path));
   out.push(r);
   // Known to have no subfolders, it has nothing to open.
@@ -426,13 +450,17 @@ function renderPanes() {
   const listing = selection?.kind === "folder" ? listings.get(selection.path) : undefined;
   const error = selection?.kind === "folder" ? errors.get(selection.path) : undefined;
   const list = listID();
+  toolbar.show(selection?.kind === "image" ? null : selection, roots);
   rightbar.setListed(list !== undefined);
   if (selection?.kind === "folder") filter.setList(list, imagesOf(selection.path));
   else if (selection?.kind === "tag") filter.setList(list, tagged?.images?.images);
   else filter.setList(undefined);
   selecting.setList(list);
   const more = selection?.kind === "folder" ? nestedOf(selection.path) : undefined;
-  const key = JSON.stringify([selection, listing, error, more, selection?.kind === "tag" && tagged, filter.state()]);
+  const key = JSON.stringify([
+    selection, listing, error, more, selection?.kind === "tag" && tagged,
+    toolbar.query(), toolbar.order(), list && filter.state(!!toolbar.query()),
+  ]);
   if (key === shown) return;
   shown = key;
 
@@ -455,12 +483,15 @@ function message(text: string, className = "muted"): HTMLElement {
 function listHead(title: string): HTMLElement {
   const head = el("header", "bar");
   const actions = el("div", "bar-actions");
-  actions.append(tagManager.button(), rightbar.button());
+  head.classList.add("gallery-head");
+  actions.append(toolbar.sort(), rightbar.button());
   head.append(el("h1", "", title), actions);
   return head;
 }
 
 function showFolder(path: string, listing?: Listing, error?: string) {
+  toolbar.count(listing?.images.length ?? 0);
+  if (!listing || error) selecting.setShown([]);
   const name = roots.find((r) => r.path === path)?.name ?? path.split(/[\\/]/).pop()!;
   const head = listHead(name);
   if (error) {
@@ -500,7 +531,10 @@ function showFolder(path: string, listing?: Listing, error?: string) {
 function nestedButton(now: NonNullable<typeof nested>): HTMLButtonElement {
   const text = now.loading ? messages.nestedLoading() : now.all ? messages.nestedHide() : messages.nestedLoad();
   const b = el("button", "secondary nested");
-  b.append(icon("folders"), el("span", "", text));
+  b.setAttribute("role", "switch");
+  b.ariaChecked = String(now.all);
+  b.ariaLabel = messages.galleryNested();
+  b.append(icon("folders"), el("span", "", messages.galleryNested()));
   b.type = "button";
   b.title = text; // only the icon shows where there is little room
   b.disabled = now.loading;
@@ -509,7 +543,9 @@ function nestedButton(now: NonNullable<typeof nested>): HTMLButtonElement {
 }
 
 function showTag(name: string) {
+  toolbar.count(0);
   const head = listHead(messages.tagTitle(name));
+  if (!tagged?.images?.images.length) selecting.setShown([]);
   if (!tagged) return content.replaceChildren(head, message(messages.loading()));
   if (!tagged.images) return content.replaceChildren(head, message(tagged.error ?? "", "bad"));
   const { images, missing } = tagged.images;
@@ -525,12 +561,15 @@ function showGrid(head: HTMLElement, images: Image[], open: (image: Image) => vo
   const status = el("p", "status", note);
   status.setAttribute("role", "status");
   const total = images.length;
-  images = filter.apply(images);
-  const count = filter.active() ? messages.imageCountFiltered(images.length, total) : messages.imageCount(total);
+  images = filter.apply(images, toolbar.query(), toolbar.order());
+  toolbar.count(images.length);
+  const count = filter.active() || toolbar.query() ? messages.imageCountFiltered(images.length, total) : messages.imageCount(total);
   head.children[0]!.after(el("span", "muted", count));
   head.querySelector(".bar-actions")!.prepend(tags.exportButton(images, status));
   selecting.setShown(images);
-  if (images.length === 0) return content.replaceChildren(head, ...above, status, message(messages.filterNoImages()));
+  if (images.length === 0) {
+    return content.replaceChildren(head, ...above, status, message(toolbar.query() ? messages.galleryEmpty() : messages.filterNoImages()));
+  }
   const grid = el("div", "grid");
   for (const image of images) {
     const tile = el("button", "tile");
@@ -550,6 +589,7 @@ function showGrid(head: HTMLElement, images: Image[], open: (image: Image) => vo
       badge.append(icon("versions"), String(image.versions));
       tile.append(badge);
     }
+    tile.append(el("span", "tag-dots"));
     selecting.mark(tile, image, () => open(image));
     grid.append(tile);
   }
@@ -558,11 +598,22 @@ function showGrid(head: HTMLElement, images: Image[], open: (image: Image) => vo
   gridOf = listID();
   content.replaceChildren(head, ...above, status, grid);
   selecting.update();
+  markTags();
   content.scrollTop = top;
   for (const tile of grid.children as HTMLCollectionOf<HTMLElement>) {
     if (tile.dataset.path === lastImage) tile.scrollIntoView({ block: "center" });
   }
   lastImage = "";
+}
+
+function editImage(image: Image, dir: string, tag?: string) {
+  const viewer = [...content.children];
+  const saved = async (version: Image) => {
+    if (selection?.kind === "image" && selection.image === image) selectImage(version, dir, tag);
+    await load(dir);
+    renderPanes();
+  };
+  content.replaceChildren(...editing.editor(image, saved, () => content.replaceChildren(...viewer)));
 }
 
 function showImage(image: Image, dir: string, tag?: string) {
@@ -577,14 +628,7 @@ function showImage(image: Image, dir: string, tag?: string) {
     const edit = el("button", "secondary", messages.edit());
     edit.type = "button";
     edit.id = "edit-image";
-    edit.addEventListener("click", () => {
-      const saved = async (version: Image) => {
-        if (selection?.kind === "image" && selection.image === image) selectImage(version, dir, tag);
-        await load(dir);
-        renderPanes(); // the list, if that shows now
-      };
-      content.replaceChildren(...editing.editor(image, saved, () => content.replaceChildren(head, stage)));
-    });
+    edit.addEventListener("click", () => editImage(image, dir, tag));
     head.append(edit);
   }
 

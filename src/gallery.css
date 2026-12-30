@@ -1,0 +1,291 @@
+/* The path stays outside the scrolling list so typing never loses focus. */
+#navigation {
+  gap: 4px;
+  padding-inline: 12px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+#navigation > button:first-child .icon { transform: rotate(180deg); }
+#navigation > button:disabled { opacity: 0.4; }
+#navigation > button { color: var(--fg); }
+#navigation :is(button, input, label), .inspection button { --app-region: no-drag; }
+
+#navigation .breadcrumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  margin-left: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.breadcrumbs :is(button, span), .inspect-name strong, .inspection dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumbs .path-parent {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  max-width: 45%;
+}
+.breadcrumbs .path-parent:hover:not(:disabled) { background: none; color: var(--accent); }
+.breadcrumbs .icon-chevron, .gallery-head .icon-chevron { width: 12px; }
+.current-path { font-weight: 600; color: var(--fg); }
+#navigation .gallery-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(35%, 221px);
+  height: 32px;
+  padding: 0 10px;
+  background: var(--side);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.gallery-search:focus-within { outline: 2px solid var(--accent); }
+.gallery-search input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  border: none;
+  color: var(--fg);
+  background: none;
+  appearance: none;
+}
+
+.gallery-search input::placeholder { color: var(--muted); }
+
+.gallery-head {
+  --app-region: no-drag;
+  height: 68px;
+  padding-inline: 22px;
+  gap: 14px;
+}
+
+.gallery-head h1 { font-size: 22px; min-width: 40px; }
+.gallery-head > .muted { font-size: 12px; flex-shrink: 0; }
+.gallery-head .bar-actions { gap: 16px; }
+.gallery-head :is(button, label), #gallery-status label, .inspection footer button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gallery-head .icon-chevron { transform: rotate(90deg); }
+.gallery-head .nested {
+  position: relative;
+  padding: 0;
+  color: var(--muted);
+  border: none;
+}
+.nested .icon { display: none; }
+.nested::before {
+  content: "";
+  flex: none;
+  width: 27px;
+  height: 16px;
+  background: var(--line);
+  border-radius: 10px;
+}
+.nested::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: var(--bg);
+  border-radius: 50%;
+}
+.nested[aria-checked="true"]::before { background: var(--accent); }
+.nested[aria-checked="true"]::after { left: 13px; }
+.sort-order {
+  position: relative;
+  padding-inline: 12px 0;
+  border-left: 1px solid var(--line);
+}
+.sort-order select {
+  font: inherit;
+  border: none;
+  color: inherit;
+  background: none;
+  padding: 0;
+  appearance: none;
+  text-align: center;
+  height: 100%;
+}
+.sort-order .icon-chevron { pointer-events: none; margin-left: -17px; }
+.sort-order select { padding-right: 17px; }
+.gallery-head .filter-button { padding: 0 10px; }
+.gallery-head .icon { color: var(--muted); }
+.gallery-head .active .icon { color: inherit; }
+
+#gallery-status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 53px;
+  border-top: 1px solid var(--line);
+  padding-inline: 22px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#gallery-selection:not(:empty) {
+  color: var(--accent);
+  font-weight: 500;
+  padding-right: 16px;
+  margin-right: 16px;
+  border-right: 1px solid var(--line);
+}
+#gallery-status label { margin-left: auto; }
+#gallery-status .icon:first-child { width: 14px; }
+#gallery-status input { width: 110px; accent-color: var(--accent); }
+
+@container content (max-width: 680px) {
+  .gallery-head { padding-inline: 14px; gap: 8px; }
+  .gallery-head h1 { font-size: 18px; }
+  .gallery-head .bar-actions { gap: 10px; }
+  .gallery-head .nested span, .gallery-head .nested::before, .gallery-head .nested::after { display: none; }
+  .gallery-head .nested .icon { display: block; }
+  .gallery-head .nested[aria-checked="true"] { background: var(--selected); }
+  .gallery-head .nested { padding-inline: 6px; }
+}
+@container content (max-width: 540px) {
+  .gallery-head > .muted, .filter-button span { display: none; }
+  .gallery-head .filter-button { gap: 2px; padding: 0 6px; }
+  .gallery-head .sort-order { padding-left: 6px; }
+}
+
+/* The filter and single-image inspector share the same column. */
+#rightbar:has(#inspector:not([hidden])) {
+  background: var(--inspector);
+}
+#inspector:not([hidden]) ~ * { display: none; }
+#inspector { height: 100%; }
+
+.inspection {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  gap: 0;
+  padding-inline: 19px 20px;
+  font-size: 12px;
+}
+.inspection > * { flex: none; }
+.inspection .bar {
+  margin-inline: -19px -20px;
+  background: var(--inspector);
+  padding-inline: 19px calc(16px + var(--mygo-titlebar-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.inspection h1 { font-size: 14px; }
+.inspection h2 { font-size: 13px; margin: 0; font-weight: 600; }
+.inspection .preview {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin-top: 20px;
+  overflow: hidden;
+  width: 100%;
+  height: 146px;
+  background: var(--side);
+  border: 0;
+  color: var(--muted);
+}
+.inspection .preview img {
+  width: 100%;
+  height: 146px;
+  object-fit: contain;
+}
+.inspect-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 51px;
+  font-size: 15px;
+}
+.inspect-name details { position: relative; }
+.inspect-name summary { display: flex; padding: 3px; }
+.inspect-name summary::-webkit-details-marker { display: none; }
+.inspect-name .icon { stroke-width: 2.5; color: var(--muted); }
+.inspect-name details div {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+.inspect-name button { display: block; width: 100%; white-space: nowrap; border: 0; }
+.inspection > section { border-top: 1px solid var(--line); padding-block: 18px 22px; }
+.inspection .tag-editor h2 { margin: 0; }
+.inspection .chips { margin: 14px 0 0; gap: 8px; }
+.inspection .chip {
+  gap: 6px;
+  background: color-mix(in srgb, var(--tag) 17%, var(--bg));
+  color: color-mix(in srgb, var(--tag) 42%, var(--fg));
+  font-size: 12px;
+  border: none;
+}
+.inspection .chip::before { width: 7px; height: 7px; }
+.inspection .chip button { padding: 0 6px; font-size: 16px; }
+.inspection .chip button:hover { color: var(--tag-text); }
+.inspection .add-chip { height: 26px; padding: 0 6px; background: var(--bg); }
+.inspection .add-chip .icon { width: 15px; vertical-align: middle; }
+.inspection .disclosure-body { margin: 10px -16px 0; }
+.inspection dl {
+  margin: 19px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  line-height: 17px;
+  gap: 16px 6px;
+}
+.inspection dd { margin: 0; text-align: right; user-select: text; }
+.inspection .inspect-versions { padding-bottom: 12px; }
+.inspect-versions label { display: block; position: relative; margin-top: 14px; }
+.inspect-versions .icon { position: absolute; top: 8px; left: 10px; color: var(--muted); pointer-events: none; }
+.inspect-versions select {
+  width: 100%;
+  height: 34px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  appearance: none;
+  padding-inline: 34px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  opacity: 1;
+}
+.inspection footer { margin-top: auto; display: flex; gap: 10px; padding-block: 12px 18px; }
+.inspection footer button { justify-content: center; flex: 1; height: 36px; font-size: 13px; padding: 0; }
+.inspection footer button:first-child { flex: 1.24; }
+
+.inspect-versions label .icon-chevron { left: auto; right: 10px; transform: rotate(90deg); width: 13px; }
+#gallery-status input {
+  appearance: none;
+  height: 4px;
+  background: var(--line);
+  border-radius: 3px;
+}
+#gallery-status input::-webkit-slider-thumb {
+  appearance: none;
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}

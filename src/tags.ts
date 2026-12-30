@@ -51,7 +51,7 @@ export async function refresh() {
     known = [];
     changed();
     section.hidden = false;
-    section.replaceChildren(el("h2", "", messages.tags()), el("p", "bad", errorText(err)));
+    section.replaceChildren(el("p", "bad", errorText(err)));
     return;
   }
   const sameGroups = JSON.stringify(gotGroups) === JSON.stringify(knownGroups);
@@ -80,7 +80,7 @@ function render() {
   // Those no image has are for the dialog of tags, and to be suggested.
   const used = known.filter((t) => t.count > 0);
   section.hidden = used.length === 0;
-  const list = el("div", "tag-chips tag-list");
+  const list = el("div", "tag-list");
   for (const tag of used) {
     const b = colored(el("button", "tag-chip"), tag.name);
     b.type = "button";
@@ -90,7 +90,7 @@ function render() {
     b.addEventListener("click", () => open(tag.name));
     list.append(b);
   }
-  section.replaceChildren(el("h2", "", messages.tags()), list);
+  section.replaceChildren(list);
 }
 
 // Whether the buttons that export show. They are hidden for now.

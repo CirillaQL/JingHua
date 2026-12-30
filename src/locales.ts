@@ -4,6 +4,66 @@ import { createCatalog } from "mygo-runtime/i18n";
 /** The messages of the app in one language. */
 export interface Messages {
   /**
+   * `Search images or tags`
+   */
+  gallerySearch(): string;
+  /**
+   * `Back`
+   */
+  galleryBack(): string;
+  /**
+   * `Forward`
+   */
+  galleryForward(): string;
+  /**
+   * `Tags`
+   */
+  galleryTags(): string;
+  /**
+   * `Sort by`
+   */
+  gallerySort(): string;
+  /**
+   * `Include subfolders`
+   */
+  galleryNested(): string;
+  /**
+   * `Thumbnail size`
+   */
+  galleryZoom(): string;
+  /**
+   * `{count, plural, one {# image total} other {# images total}}`
+   */
+  galleryTotal(count: number): string;
+  /**
+   * `File information`
+   */
+  galleryInfo(): string;
+  /**
+   * `Image versions`
+   */
+  galleryVersions(): string;
+  /**
+   * `View image`
+   */
+  galleryView(): string;
+  /**
+   * `More actions`
+   */
+  galleryMore(): string;
+  /**
+   * `Copy path`
+   */
+  galleryCopyPath(): string;
+  /**
+   * `Copy file name`
+   */
+  galleryCopyName(): string;
+  /**
+   * `No matching images or tags.`
+   */
+  galleryEmpty(): string;
+  /**
    * `Files`
    */
   files(): string;
@@ -1171,6 +1231,21 @@ const catalog = createCatalog<Messages>({
     "zh-Hans": ["zh-Hans", "en"],
   },
   params: {
+    "gallerySearch": [],
+    "galleryBack": [],
+    "galleryForward": [],
+    "galleryTags": [],
+    "gallerySort": [],
+    "galleryNested": [],
+    "galleryZoom": [],
+    "galleryTotal": ["count"],
+    "galleryInfo": [],
+    "galleryVersions": [],
+    "galleryView": [],
+    "galleryMore": [],
+    "galleryCopyPath": [],
+    "galleryCopyName": [],
+    "galleryEmpty": [],
     "files": [],
     "addFolder": [],
     "hideSidebar": [],
@@ -1461,6 +1536,21 @@ const catalog = createCatalog<Messages>({
   },
   messages: {
     "en": {
+      "gallerySearch": "Search images or tags",
+      "galleryBack": "Back",
+      "galleryForward": "Forward",
+      "galleryTags": "Tags",
+      "gallerySort": "Sort by",
+      "galleryNested": "Include subfolders",
+      "galleryZoom": "Thumbnail size",
+      "galleryTotal": "{count, plural, one {# image total} other {# images total}}",
+      "galleryInfo": "File information",
+      "galleryVersions": "Image versions",
+      "galleryView": "View image",
+      "galleryMore": "More actions",
+      "galleryCopyPath": "Copy path",
+      "galleryCopyName": "Copy file name",
+      "galleryEmpty": "No matching images or tags.",
       "files": "Files",
       "addFolder": "Add Folders",
       "hideSidebar": "Hide Sidebar",
@@ -1750,6 +1840,21 @@ const catalog = createCatalog<Messages>({
       "describeEmpty": "No saved descriptions yet.",
     },
     "zh-Hans": {
+      "gallerySearch": "搜索图片或标签",
+      "galleryBack": "后退",
+      "galleryForward": "前进",
+      "galleryTags": "标签",
+      "gallerySort": "排序方式",
+      "galleryNested": "包含子文件夹",
+      "galleryZoom": "缩略图大小",
+      "galleryTotal": "共 {count, plural, other {# 张图片}}",
+      "galleryInfo": "文件信息",
+      "galleryVersions": "图片版本",
+      "galleryView": "查看大图",
+      "galleryMore": "更多操作",
+      "galleryCopyPath": "复制路径",
+      "galleryCopyName": "复制文件名",
+      "galleryEmpty": "没有匹配的图片或标签。",
       "files": "文件",
       "addFolder": "添加文件夹",
       "hideSidebar": "收起侧栏",

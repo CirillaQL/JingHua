@@ -52,7 +52,10 @@ export function init(onChange: typeof changed) {
 
 /** button opens the dialog. */
 export function button(): HTMLButtonElement {
-  const b = el("button", "secondary manage-tags", messages.tagManage());
+  const b = el("button", "icon-button manage-tags");
+  b.title = b.ariaLabel = messages.tagManage();
+  b.dataset.tTitle = b.dataset.tLabel = "tagManage";
+  b.append(icon("sliders"));
   b.type = "button";
   b.addEventListener("click", () => void open());
   return b;

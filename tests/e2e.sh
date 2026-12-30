@@ -22,9 +22,11 @@ trap cleanup EXIT
 pics="$work/图片 #1"
 export JINGHUA_PICK=$work/more
 mkdir -p "$JINGHUA_DATA" "$JINGHUA_PICK" "$pics/sub" "$pics/empty"
+# Keep crop coordinates independent of the current application icon.
+sips -z 1024 1024 resources/icon.png --out "$work/sample.png" >/dev/null || exit 1
 # Each of its own content, as an image that moved is known by it: a PNG may
 # have more after its end.
-for f in IMG_1 IMG_2 IMG_10 "sub/a&b"; do { cat resources/icon.png; echo "$f"; } >"$pics/$f.png"; done
+for f in IMG_1 IMG_2 IMG_10 "sub/a&b"; do { cat "$work/sample.png"; echo "$f"; } >"$pics/$f.png"; done
 echo "not an image" >"$pics/broken.jpg"
 printf '[{"path":"%s","addedAt":"2026-01-01T00:00:00Z"}]' "$pics" >"$JINGHUA_DATA/folders.json"
 
@@ -53,22 +55,52 @@ click_row() { run "[...document.querySelectorAll('.row')].find(r => r.querySelec
 open_image() {
   click_row "$1"
   check "$2 opens from the list of $1" \
-    "(() => { const t = [...document.querySelectorAll('.tile')].find(t => t.title === '$2'); t?.click(); return !!t })()"
+    "(() => { const t = [...document.querySelectorAll('.tile')].find(t => t.title === '$2'); t?.dispatchEvent(new MouseEvent('dblclick')); return !!t })()"
 }
 names="[...document.querySelectorAll('.tile .name')].map(n => n.textContent).join()"
 labels="[...document.querySelectorAll('.row .label')].map(l => l.textContent).join()"
 hidden="getComputedStyle(document.querySelector('#details')).display === 'none'"
 
 check "the tree opens the first folder, and has only folders" "$labels === '图片 #1,empty,sub'"
+check "gallery opens with newest first" "document.querySelector('.sort-order select').value === 'modified'"
+run "const s = document.querySelector('.sort-order select'); s.value = 'name'; s.dispatchEvent(new Event('change'))"
 check "a folder lists its images, in order" "$names === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png'"
 check "images load, a broken one says so" \
   "[...document.querySelectorAll('.tile img')].filter(i => i.naturalWidth === 480).length === 3 && !!document.querySelector('.tile .broken')"
 [ "$(find "$JINGHUA_DATA/cache/thumbnails" -type f | wc -l)" -eq 3 ] && echo "ok    thumbnails are kept in the cache" || { echo "FAIL  thumbnails are kept in the cache"; failed=1; }
-check "every folder has the system's icon" "(i => i.length === 3 && i.every(e => e.naturalWidth === 40 && e.getBoundingClientRect().width === 20))([...document.querySelectorAll('.row > img.folder-icon')])"
+check "each folder has an outline icon and the open folder has its count" "document.querySelectorAll('.row > .icon-folder').length === 3 && document.querySelector('.row .count').textContent === '4'"
 check "the tree starts below the window's controls" \
   "document.querySelector('.row').getBoundingClientRect().top >= (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mygo-titlebar-height')) || 0)"
 check "a folder shows no details" "$hidden"
 shot folder
+search_gallery() { run "const s = document.querySelector('.gallery-search input'); s.value = '$1'; s.dispatchEvent(new Event('input'))"; }
+search_gallery no-such-photo
+check "a search without results can be cleared" "!!document.querySelector('.content .message') && !document.querySelector('.tile') && document.querySelector('.gallery-search input').value === 'no-such-photo'"
+search_gallery img_2
+check "search matches the filename" "$names === 'IMG_2.png'"
+search_gallery ''
+run "document.querySelectorAll('.tile')[2].dispatchEvent(new MouseEvent('click', {detail: 1}))"
+check "a single click previews the file alongside the grid" "document.querySelector('.inspect-name strong')?.textContent === 'IMG_2.png' && document.querySelector('.inspection dl').textContent.includes('1024 × 1024 px') && document.querySelector('#gallery-selection').textContent === '已选 1 张' && document.querySelectorAll('.tile').length === 4"
+check "the three-column gallery fits the default window" "document.querySelector('.grid').scrollWidth <= document.querySelector('.content').clientWidth && document.querySelector('.tile img').width === 220"
+shot inspector
+run "document.querySelector('.app').style.width = '900px'"
+check "the narrow gallery still fits two thumbnails" "document.querySelectorAll('.tile')[1].offsetTop === document.querySelectorAll('.tile')[0].offsetTop && document.querySelector('.gallery-head').scrollWidth <= document.querySelector('.content').clientWidth"
+run "document.querySelector('.app').removeAttribute('style')"
+run "document.querySelector('.inspection .add-chip').click()"
+check "a single selection has a tag picker" "document.querySelector('.inspection .choices').offsetHeight > 0"
+run "document.querySelector('.inspection .add-chip').click()"
+run "const z = document.querySelector('#gallery-status input'); z.value = 300; z.dispatchEvent(new Event('input'))"
+check "zoom changes the grid" "document.querySelector('.tile img').width > 300"
+run "const z = document.querySelector('#gallery-status input'); z.value = 180; z.dispatchEvent(new Event('input')); document.querySelector('.inspection footer button:last-child').click()"
+check "edit opens from the inspector" "!!document.querySelector('#cancel-edit')"
+run "document.querySelector('#cancel-edit').click(); document.querySelector('#back').click()"
+click_row empty
+run "document.querySelector('#navigation button').click()"
+check "back restores the gallery" "$names.includes('IMG_2.png')"
+run "document.querySelectorAll('#navigation > button')[1].click()"
+check "forward returns to the subfolder" "document.querySelector('.current-path').textContent === 'empty'"
+run "document.querySelector('.path-parent').click()"
+check "breadcrumb opens the parent" "$names.includes('IMG_2.png')"
 
 open_image '图片 #1' IMG_2.png
 check "an image shows itself" "document.querySelector('.stage img').naturalWidth === 1024 && !document.querySelector('.grid')"
@@ -83,7 +115,7 @@ check "the three panes stand side by side" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.right <= b.left && b.right <= c.left })()"
 check "the panes fill the window, with nothing between them" \
   "(() => { const [a, b, c] = ['.sidebar', 'main', '#details'].map(s => document.querySelector(s).getBoundingClientRect()); return a.left === 0 && a.right === b.left && b.right === c.left && c.right === innerWidth && [a, b, c].every(r => r.top === 0 && r.bottom === innerHeight) })()"
-flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #comfyui-dialog, .comfyui-prompt, .comfyui-json, #settings, .ai-form :is(input, select, textarea), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
+flat="[...document.querySelectorAll('body *')].every(e => { const s = getComputedStyle(e); return (s.borderRadius === '0px' || e.matches('button, .row, .check, .describe-field select, #gallery-status input, .gallery-search, .tile img, .tile .broken, .inspect-versions select, .inspect-name details div, .tag-box, .filter-tag, .tag-color, .tag-colors label, .color-panel *, #tag-manager, #tag-manager :is(input, select), #tag-manager .error, #tag-manager .empty, #comfyui-dialog, .comfyui-prompt, .comfyui-json, #settings, .ai-form :is(input, select, textarea), .model-picker *, .panels :is(.error, .summary, .modes, .empty)')) && s.boxShadow === 'none' && s.backdropFilter !== 'blur' && (!s.backgroundImage.includes('gradient') || e.matches('.color-panel *')) })"
 check "only what should be is round, and nothing casts a shadow" "$flat"
 round="[...document.querySelectorAll('button, .row')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "buttons and rows are round" "$round"
@@ -137,9 +169,9 @@ check "tags are added, several at once" \
 check "tags and their boxes are round" \
   "[...document.querySelectorAll('.chip, #details .tag-box')].every(e => getComputedStyle(e).borderRadius === '6px')"
 check "tags have colors, each its own wherever it shows" \
-  "(() => { const of = s => [...document.querySelectorAll(s)].map(e => { const c = getComputedStyle(e); return c.backgroundColor + c.color }), chips = of('.chip'), rows = of('#tags .tag-chip'); return chips.length === 2 && chips[0] !== chips[1] && chips.join() === rows.join() && !chips[0].startsWith('rgba(0, 0, 0, 0)') })()"
+  "(() => { const colors = s => [...document.querySelectorAll(s)].map(e => e.style.getPropertyValue('--tag')); const a = colors('.chip'), b = colors('#tags .tag-chip'); return a.length === 2 && a[0] !== a[1] && a.join() === b.join() && getComputedStyle(document.querySelector('#tags .tag-chip'), '::before').backgroundColor === getComputedStyle(document.querySelector('.chip')).backgroundColor })()"
 check "the sidebar has them one after the other, each with its number after the name" \
-  "(() => { const [a, b] = [...document.querySelectorAll('#tags .tag-chip')], [r, t] = [a, b].map(e => e.getBoundingClientRect()); return r.top === t.top && t.left > r.right && a.textContent === '蓝色1' && a.querySelector('.count').getBoundingClientRect().left > a.querySelector('.label').getBoundingClientRect().right })()"
+  "(() => { const [a, b] = [...document.querySelectorAll('#tags .tag-chip')], [r, t] = [a, b].map(e => e.getBoundingClientRect()); return r.bottom <= t.top && t.left === r.left && a.textContent === '蓝色1' && a.querySelector('.count').getBoundingClientRect().left > a.querySelector('.label').getBoundingClientRect().right })()"
 check "the button that exports is hidden for now" "document.querySelector('.details .export').offsetHeight === 0"
 run "document.querySelector('.details .export').click()"
 check "exporting an image's tags works still" "document.querySelector('.details > .status').textContent === '已导出 1 个 XMP 文件。'"
@@ -157,7 +189,7 @@ if [ -n "${KEEP:-}" ]; then
   run "document.querySelector('.tile').removeAttribute('style')"
 fi
 check "images in a list and tags are round" "$round && !!document.querySelector('.tile') && !!document.querySelector('#tags .tag-chip')"
-run "document.querySelector('.tile').click()"
+run "document.querySelector('.tile').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))"
 check "an image opened from a tag has its tags" "document.querySelectorAll('.chip').length === 2"
 run "document.querySelector('.chip button').click()"
 check "a tag is removed" "document.querySelectorAll('.chip').length === 1 && document.querySelectorAll('#tags .tag-chip').length === 1"
@@ -173,8 +205,8 @@ click_row sub
 check "a subfolder opens and hides the details" \
   "$hidden && document.querySelectorAll('.tile').length === 1 && $names === 'a&b.png'"
 check "the tag is not marked while a folder shows" "!document.querySelector('#tags .tag-chip[aria-pressed=true]')"
-run "document.querySelector('.tile').click()"
-check "a click in the list opens the image and keeps its folder marked" \
+run "document.querySelector('.tile').dispatchEvent(new MouseEvent('dblclick'))"
+check "a double click in the list opens the image and keeps its folder marked" \
   "document.querySelector('.stage img')?.naturalWidth === 1024 && document.querySelector('.row[aria-selected=true]').title.endsWith('/sub')"
 rm "$pics/sub/a&b.png"
 run "window.dispatchEvent(new Event('focus'))"
@@ -194,7 +226,7 @@ press() { run "[...document.querySelectorAll('#tag-manager .doing button')].find
 # type_in <name> [group]: fills in what is being done, and submits it.
 type_in() { run "const f = document.querySelector('#tag-manager form'); f.querySelector('input').value = '$1'; const s = f.querySelector('select'); if (s && '${2:-}') s.value = [...s.options].find(o => o.text === '${2:-}').value; f.requestSubmit()"; }
 find_tag() { run "document.querySelector('#tag-search').value = '$1'; document.querySelector('#tag-search').dispatchEvent(new Event('input'))"; }
-check "a folder without images can manage tags too" "!!document.querySelector('.content .manage-tags') && !document.querySelector('.content .export')"
+check "a folder without images can manage tags too" "!!document.querySelector('.sidebar .manage-tags') && !document.querySelector('.content .export')"
 open_image '图片 #1' IMG_2.png
 create_tags 'Dog，红'
 check "a tag that only another image has is there too" "$own_choices === '红,蓝色,cat,Dog'"
@@ -213,9 +245,16 @@ check "a tag deleted in the dialog is no longer there" "$own_choices === 'cat' &
 run "document.querySelector('#tag-manager').close()"
 check "another image has tags of its own" "$in_sidebar === '红1,cat1,Dog1'"
 click_row '图片 #1'
-check "the button is before that of the sidebar, at the end, and that of the export hidden" \
-  "(() => { const [m, f, c] = ['.content .manage-tags', '#toggle-rightbar', '.content'].map(q => document.querySelector(q).getBoundingClientRect()); return document.querySelector('.manage-tags').textContent === 'Tag 管理' && document.querySelector('.content .export').offsetWidth === 0 && m.right < f.left && Math.abs(f.top + f.bottom - m.top - m.bottom) < 2 && c.right - f.right > 8 && c.right - f.right < 16 })()"
+check "tag management is in the sidebar and the filter is at the right" \
+  "(() => { const [m, f, c] = ['.sidebar .manage-tags', '#toggle-rightbar', '.content'].map(q => document.querySelector(q).getBoundingClientRect()); return document.querySelector('.manage-tags').title === 'Tag 管理' && document.querySelector('.content .export').offsetWidth === 0 && m.right < c.left && c.right - f.right === 22 })()"
 shot manage-button
+search_gallery dog
+check "search includes tags while filters are closed" "$names === 'IMG_2.png' && document.querySelectorAll('.tag-dots i').length === 2"
+run "document.querySelector('.tile').click()"
+check "the preview has the same two tags" "document.querySelectorAll('.inspection .chip').length === 2"
+run "document.querySelector('.inspection .bar button').click()"
+check "closing the inspector clears the selection" "document.querySelector('#rightbar').hidden && !document.querySelector('.tile[aria-pressed=true]')"
+search_gallery ''
 
 # The sidebar at the right. IMG_1.png has cat, IMG_2.png has Dog and 红.
 filter="document.querySelector('#rightbar')"
@@ -237,7 +276,7 @@ check "or only those with all of them" "$names === '' && document.querySelector(
 pick cat
 pick Dog
 check "as the image with both" "$names === 'IMG_2.png'"
-run "document.querySelector('.tile').click()"
+run "document.querySelector('.tile').dispatchEvent(new MouseEvent('dblclick'))"
 check "an image has its details there instead" "!($hidden) && $filter.offsetWidth === 0 && document.querySelector('#details').getBoundingClientRect().right === innerWidth"
 run "[...document.querySelectorAll('.chip')].find(c => c.textContent.startsWith('Dog')).querySelector('button').click()"
 check "a tag is taken off it" "document.querySelectorAll('.chip').length === 1"
@@ -264,7 +303,7 @@ check "and so does this one again" "document.querySelectorAll('.tile').length ==
 run "document.querySelector('#toggle-rightbar').click()"
 pick cat
 
-run "document.querySelector('.content .manage-tags').click()"
+run "document.querySelector('.sidebar .manage-tags').click()"
 check "it opens the dialog with every tag, in no group yet" "$manager.matches(':modal') && $managed === ':红,cat,Dog' && document.querySelector('.tag-group h3').textContent === '未分组' && document.activeElement.id === 'tag-search'"
 check "which is round and flat as the settings" "$flat && getComputedStyle($manager).borderRadius === '12px'"
 problem="document.querySelector('#tag-manager-error')"
@@ -361,7 +400,7 @@ press 删除
 check "they do" "$managed === 'Colors:blue,green :红,big bird,Dog,fox' && $in_sidebar === '红1,Dog2'"
 run "document.querySelector('#close-tag-manager').click(); [...document.querySelectorAll('#tags .tag-chip')].find(r => r.title === '红').click()"
 check "the dialog closes, and a tag shows" "!$manager.open && $heading === 'Tag：红'"
-run "document.querySelector('.content .manage-tags').click()"
+run "document.querySelector('.sidebar .manage-tags').click()"
 edit 红
 press 删除
 check "deleting asks first" "document.querySelector('.question')?.textContent === '从 1 张图片上删除“红”？此操作无法撤销。' && $in_sidebar === '红1,Dog2'"
@@ -433,7 +472,7 @@ type_in draft Colors
 check "which is then there to pick, those picked staying so" "$picked === 'blue' && $choices === 'Colors:cat,draft,green :big bird,fox'"
 run "$manager.close()"
 click_tag draft
-run "document.querySelector('.content .manage-tags').click()"
+run "document.querySelector('.sidebar .manage-tags').click()"
 edit draft
 type_in new ''
 check "a tag picked stays so under a new name" "$picked === 'blue,new'"
@@ -456,7 +495,8 @@ click_row empty
 click_row '图片 #1'
 check "another list starts with none" "document.querySelectorAll('.tile').length === 4 && $selected === '' && $form.offsetHeight === 0"
 click_tile IMG_10.png
-check "and a click opens an image again, with its new tags" "!!document.querySelector('.stage') && [...document.querySelectorAll('.chip .label')].map(l => l.textContent).join() === 'blue,new'"
+run "document.querySelector('.inspection footer button').click()"
+check "view image opens the selected file with its new tags" "!!document.querySelector('.stage') && [...document.querySelectorAll('.chip .label')].map(l => l.textContent).join() === 'blue,new'"
 click_row empty
 
 # The images in the subfolders. 图片 #1 has 4 of its own.
@@ -464,18 +504,18 @@ nested="document.querySelector('.bar-actions .nested')"
 check "a folder whose subfolders have no images offers none" "$heading === 'empty' && !$nested"
 mkdir -p "$pics/empty/deep/deeper" && cp "$pics/IMG_1.png" "$pics/empty/deep/deeper/IMG_1.png" && echo more >>"$pics/empty/deep/deeper/IMG_1.png"
 click_row empty
-check "one without images of its own offers those deep inside" "$nested?.textContent === '加载子文件夹图片' && !document.querySelector('.tile')"
-check "the button is before that of the tags" "$nested.nextElementSibling.matches('.manage-tags')"
+check "one without images of its own offers those deep inside" "$nested?.ariaChecked === 'false' && !document.querySelector('.tile')"
+check "the switch precedes sorting" "$nested.nextElementSibling.matches('.sort-order')"
 shot nested-offer
 run "$nested.click()"
-{ cat resources/icon.png; echo nested; } >"$pics/sub/a&b.png"
-check "which then show" "$names === 'IMG_1.png' && document.querySelector('.tile').title === 'deep/deeper/IMG_1.png' && $nested.textContent === '只看本层'"
+{ cat "$work/sample.png"; echo nested; } >"$pics/sub/a&b.png"
+check "which then show" "$names === 'IMG_1.png' && document.querySelector('.tile').title === 'deep/deeper/IMG_1.png' && $nested.ariaChecked === 'true'"
 click_row '图片 #1'
-check "another folder starts with its own images" "$names === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png' && $nested?.textContent === '加载子文件夹图片' && $flat"
-check "the button is next to that of the tags, level with it" "(() => { const [n, e] = [$nested, document.querySelector('.content .manage-tags')].map(b => b.getBoundingClientRect()); return $nested.offsetWidth > 100 && n.right < e.left && n.top === e.top && n.height === e.height })()"
+check "another folder starts with its own images" "$names === 'broken.jpg,IMG_1.png,IMG_2.png,IMG_10.png' && $nested?.ariaChecked === 'false' && $flat"
+check "the switch is level with sorting" "(() => { const [n, e] = [$nested, document.querySelector('.sort-order')].map(b => b.getBoundingClientRect()); return n.width > 100 && n.right < e.left && n.top === e.top && n.height === e.height })()"
 # As narrow as the window may be, with both sidebars.
 run "document.querySelector('.app').style.width = '900px'; document.querySelector('#toggle-rightbar').click()"
-check "with little room, the bar still holds all of it" "(() => { const b = document.querySelector('.content > .bar'), r = b.getBoundingClientRect(), t = b.querySelector('h1').getBoundingClientRect(), a = [...b.querySelectorAll('button:not([hidden])')].map(x => x.getBoundingClientRect()); return r.width === 390 && b.scrollWidth <= b.clientWidth && t.width >= 40 && a[0].height === a[1].height && $nested.offsetWidth < 40 && $nested.title === '加载子文件夹图片' && t.right <= a[0].left && a.every((x, i) => x.right <= r.right && Math.abs(x.top + x.bottom - a[0].top - a[0].bottom) < 2 && (!i || a[i - 1].right <= x.left)) })()"
+check "with little room, the bar still holds all of it" "(() => { const b = document.querySelector('.content > .bar'), r = b.getBoundingClientRect(), t = b.querySelector('h1').getBoundingClientRect(), a = [...b.querySelectorAll('button:not([hidden])')].map(x => x.getBoundingClientRect()); return r.width === 436 && b.scrollWidth <= b.clientWidth && t.width >= 40 && a[0].height === a[1].height && $nested.offsetWidth < 40 && $nested.title === '加载子文件夹图片' && t.right <= a[0].left && a.every((x, i) => x.right <= r.right && Math.abs(x.top + x.bottom - a[0].top - a[0].bottom) < 2 && (!i || a[i - 1].right <= x.left)) })()"
 shot nested-narrow
 run "document.querySelector('.app').removeAttribute('style'); document.querySelector('#toggle-rightbar').click()"
 run "$nested.click()"
@@ -497,37 +537,38 @@ check "the button hides them, and none of them stays selected" "$names === 'brok
 run "$nested.click()"
 check "and shows them again" "$names === '$all_names'"
 click_tile sub/a\&b.png
+run "document.querySelector('.inspection footer button').click()"
 check "one opens as any other" "document.querySelector('#details').textContent.includes('/sub/a&b.png') && document.querySelector('.row[aria-selected=true] .label').textContent === '图片 #1'"
 run "window.dispatchEvent(new Event('focus'))"
 sleep 1
 check "and stays open as the window comes back" "!!document.querySelector('.stage') && document.querySelector('#details').textContent.includes('/sub/a&b.png')"
 run "document.querySelector('#back').click()"
-check "back leads to all of them" "$names === '$all_names' && $nested.textContent === '只看本层'"
+check "back leads to all of them" "$names === '$all_names' && $nested.ariaChecked === 'true'"
 rm -r "$pics/empty/deep" "$pics/sub/a&b.png"
 click_row empty
 check "without images any more, nothing is offered" "$heading === 'empty' && !$nested && $labels === '图片 #1,empty,sub'"
 click_row '图片 #1'
 check "and a folder left starts with its own again" "!$nested && document.querySelectorAll('.tile').length === 4"
-run "document.querySelector('#toggle-rightbar').click()"
+check "the inspector closes when leaving a folder" "document.querySelector('#rightbar').hidden"
 click_row empty
 
 # The sidebar's own buttons.
 check "the sidebar's buttons say what they do" \
   "['add-folder', 'hide-sidebar'].map(i => document.getElementById(i).title).join() === '添加文件夹,收起侧栏'"
 check "they are at its top right, clear of the window's controls" \
-  "(() => { const px = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mygo-titlebar-' + n)) || 0; const [a, b, s, t] = ['#add-folder', '#hide-sidebar', '.sidebar', '#tree'].map(q => document.querySelector(q).getBoundingClientRect()); return a.left > px('inset-left') && a.right <= b.left && s.right - b.right === 8 && b.bottom <= t.top })()"
+  "(() => { const [a, b, s, t] = ['#add-folder', '#hide-sidebar', '.sidebar', '#tree'].map(q => document.querySelector(q).getBoundingClientRect()); return a.top >= b.bottom && a.bottom <= t.top && Math.abs(a.right-b.right) < 2 && s.right-b.right >= 14 })()"
 # main.go puts the window's controls in the middle of the title bar.
 level() { echo "(() => { const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mygo-titlebar-height')) || 0; return [...document.querySelectorAll('$1')].every(e => { const r = e.getBoundingClientRect(); return h === 0 || Math.abs((r.top + r.bottom - h) / 2) <= 0.5 }) })()"; }
-check "they are level with the window's controls" "$(level '#add-folder, #hide-sidebar')"
+check "the collapse button is level with the window controls" "$(level '#hide-sidebar')"
 run "document.querySelector('#hide-sidebar').click()"
 check "the sidebar hides, and the content fills the window" \
   "document.querySelector('.sidebar').offsetWidth === 0 && document.querySelector('main').getBoundingClientRect().left === 0 && document.querySelector('main').getBoundingClientRect().right === innerWidth"
-clear_of="(() => { const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mygo-titlebar-inset-left')) || 0; const b = document.querySelector('#show-sidebar').getBoundingClientRect(), n = document.querySelector('.content > .bar').firstElementChild.getBoundingClientRect(); return b.left > px && b.right < n.left && Math.abs(b.top + b.bottom - n.top - n.bottom) < 4 })()"
+clear_of="(() => { const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mygo-titlebar-inset-left')) || 0; const b = document.querySelector('#show-sidebar').getBoundingClientRect(), n = document.querySelector('#navigation').firstElementChild.getBoundingClientRect(); return b.left > px && b.right < n.left && Math.abs(b.top + b.bottom - n.top - n.bottom) < 4 })()"
 check "the button to show it is between the window's controls and the title" "$clear_of"
 check "and level with them" "$(level '#show-sidebar')"
 shot no-sidebar
 run "document.querySelector('#show-sidebar').click()"
-check "the sidebar shows again" "document.querySelector('.sidebar').offsetWidth === 250 && document.querySelector('#show-sidebar').hidden"
+check "the sidebar shows again" "document.querySelector('.sidebar').offsetWidth === 204 && document.querySelector('#show-sidebar').hidden"
 run "document.querySelector('#add-folder').click()"
 check "a folder is added from the sidebar" "$labels === '图片 #1,empty,sub,more'"
 run "[...document.querySelectorAll('#folders .folder')].find(f => f.textContent.includes('more')).querySelector('button.secondary').click()"
@@ -737,7 +778,7 @@ lang zh-Hans
 check "and back to Chinese" "document.querySelector('.details h1').textContent === '图片详情' && document.querySelectorAll('.chip').length === 1"
 
 # The versions of an image, in a folder of their own.
-{ cat resources/icon.png; echo versions; } >"$pics/sub/v.png"
+{ cat "$work/sample.png"; echo versions; } >"$pics/sub/v.png"
 before=$(shasum <"$pics/sub/v.png")
 versions="[...document.querySelectorAll('.version')].map(v => v.querySelector('.label').textContent + (v.querySelector('.version-open').ariaCurrent === 'true' ? '*' : '') + (v.querySelector('.secondary') ? '' : '!')).join()"
 canvas="document.querySelector('.stage canvas')"
@@ -781,7 +822,7 @@ check "a tag taken off it" "$own === ''"
 run "document.querySelectorAll('.version-open')[0].click()"
 check "stays on the original" "$own === 'vertag' && document.querySelector('.content h1').textContent === 'v.png' && $versions === '原图*,版本 1!'"
 touch "$pics/sub"
-{ cat resources/icon.png; echo other; } >"$pics/sub/other.png"
+{ cat "$work/sample.png"; echo other; } >"$pics/sub/other.png"
 run "window.dispatchEvent(new Event('focus'))"
 sleep 1
 check "one not current stays open as the window comes back" "document.querySelector('.content h1').textContent === 'v.png' && $versions === '原图*,版本 1!'"
@@ -789,6 +830,8 @@ run "document.querySelector('#back').click()"
 check "a list has the current one only, with the number of versions" "$names === 'other.png,v_v1.png' && [...document.querySelectorAll('.tile .versions')].map(v => v.textContent).join() === '2'"
 shot versions-list
 click_tile v_v1.png
+check "the inspector lists both versions with the current one selected" "document.querySelector('.inspect-versions select').options.length === 2 && document.querySelector('.inspect-versions select').value.endsWith('/v_v1.png')"
+run "document.querySelector('.inspection footer button').click()"
 check "it opens the current one" "$versions === '原图,版本 1*!'"
 run "document.querySelector('.version .secondary').click()"
 check "another can be made the current" "$versions === '原图!,版本 1*' && [...document.querySelectorAll('#tags .tag-chip')].some(t => t.title === 'vertag')"

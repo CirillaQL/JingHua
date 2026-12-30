@@ -1,7 +1,7 @@
 // What filters a list of images, in the sidebar at its right: for now, the
 // tags.
 import { Tags, type Image } from "./mygo";
-import { byName, commonTags, countTags, filterByTags, type TagMode } from "./model";
+import { byName, commonTags, countTags, filterByTags, galleryImages, type GallerySort, type TagMode } from "./model";
 import { el, errorText } from "./dom";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
@@ -48,9 +48,10 @@ export function setList(id: string | undefined, now: Image[] = []) {
   void refresh();
 }
 
-/** apply returns those of a list's images that pass the filter. */
-export function apply(all: Image[]): Image[] {
-  return filterByTags(all, tagsOf, selected, mode);
+export const imageTags = (path: string) => tagsOf[path] ?? [];
+
+export function apply(all: Image[], query: string, order: GallerySort): Image[] {
+  return galleryImages(filterByTags(all, tagsOf, selected, mode), tagsOf, query, order);
 }
 
 /** commonTagsOf returns the tags that each of the list's images at paths has,
@@ -60,7 +61,7 @@ export const commonTagsOf = (paths: Iterable<string>) => commonTags(paths, tagsO
 export const active = () => selected.size > 0;
 
 /** state changes when what apply returns may. */
-export const state = () => (active() ? [mode, [...selected], tagsOf] : null);
+export const state = (searching: boolean) => (active() || searching ? [mode, [...selected], tagsOf] : null);
 
 /** renamed keeps the filter on a tag that has another name now, or none. */
 export function renamed(from: string, to?: string) {
@@ -71,7 +72,6 @@ let asked = 0;
 
 /** refresh reads the tags of the list's images again. */
 export async function refresh() {
-  if (!rightbar.isOpen() && !active()) return;
   const ask = ++asked;
   let got: typeof tagsOf = {};
   let error = "";
@@ -85,7 +85,7 @@ export async function refresh() {
   problem = error;
   render();
   loaded();
-  if (active()) changed();
+  changed();
 }
 
 // ---- Rendering ----
