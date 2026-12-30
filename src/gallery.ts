@@ -14,7 +14,6 @@ zoom.min = "120";
 zoom.max = "300";
 zoom.step = "10";
 zoom.value = "180";
-zoom.oninput = () => document.querySelector<HTMLElement>("#content")!.style.setProperty("--tile", zoom.value + "px");
 
 const history: Location[] = [];
 let index = -1;
@@ -117,7 +116,7 @@ export function gallery(on: { go: (location: Location) => void; refresh: () => v
   }
 
   return {
-    show, sort, renamed,
+    show, sort, renamed, zoom,
     query: () => search.value.trim(),
     order: () => order,
     count: (n: number) => total.textContent = messages.galleryTotal(n),

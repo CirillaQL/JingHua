@@ -896,6 +896,33 @@ check "it switches to the API prompt JSON" "document.querySelector('.comfyui-jso
 run "document.querySelector('#close-comfyui').click()"
 check "the workflow dialog closes" "!document.querySelector('#comfyui-dialog').open"
 rm "$pics/sub/comfy.png"
+
+# Mixed aspect ratios and equal column widths with a staggered second row.
+for spec in 1:768 2:1024 3:1024 4:512 5:768 6:512 7:512 8:512; do
+  sips -c "${spec#*:}" 768 "$work/sample.png" --out "$pics/sub/${spec%:*}.png" >/dev/null || exit 1
+done
+click_row sub
+mixed="(() => {
+  const images = [...document.querySelectorAll('.tile img')];
+  if (images.length !== 8 || images.some(i => !i.naturalWidth)) return false;
+  const r = images.map(i => i.getBoundingClientRect());
+  return r.every((b,i) => Math.abs(b.height - b.width * images[i].naturalHeight / images[i].naturalWidth) <= 1 && b.width === r[0].width)
+    && r[4].left === r[3].left && r[5].left === r[0].left && r[4].top < r[5].top
+    && r[4].top - r[3].bottom === r[5].top - r[0].bottom && r[4].top > r[3].bottom;
+})()"
+check "mixed thumbnails keep their aspect ratios and fill the shortest column first" "$mixed"
+shot masonry
+run "document.querySelector('.tile').click()"
+check "the inspector reflows the mixed grid to three columns" "(() => { const r = [...document.querySelectorAll('.tile img')].map(i => i.getBoundingClientRect()); return r[0].width === 220 && r[3].left === r[0].left && r[3].top > r[0].bottom })()"
+run "document.querySelector('.inspection .bar button').click()"
+check "closing the inspector restores the four aligned columns" "$mixed"
+run "document.querySelector('.tile').dispatchEvent(new MouseEvent('dblclick'))"
+check "a masonry tile still opens in the viewer" "!!document.querySelector('.stage img')"
+run "document.querySelector('#back').click()"
+check "returning from the viewer restores masonry" "$mixed"
+run "document.querySelector('.app').style.height='480px'; const last=document.querySelector('.tile:last-child'); last.scrollIntoView({block:'end'}); last.click()"
+check "a selected photo near the bottom stays visible after reflow" "(() => { const tile = document.querySelector('.tile:last-child'), rect = tile.getBoundingClientRect(), viewport = document.querySelector('.content').getBoundingClientRect(); return tile.ariaPressed === 'true' && tile.querySelector('img').width === 220 && rect.bottom <= viewport.bottom + 1 && rect.top >= viewport.top })()"
+run "document.querySelector('.app').removeAttribute('style'); document.querySelector('.inspection .bar button').click()"
 click_row '图片 #1'
 
 check "nor are their thumbnails served" \

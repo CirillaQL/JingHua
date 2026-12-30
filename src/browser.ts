@@ -8,6 +8,7 @@ import * as describe from "./describe";
 import * as editing from "./editor";
 import { gallery } from "./gallery";
 import { inspector } from "./inspector";
+import { layoutGallery } from "./masonry";
 import * as filter from "./filter";
 import { messages } from "./locales";
 import * as rightbar from "./rightbar";
@@ -40,6 +41,7 @@ const rows = new Map<string, HTMLElement>();
 let lastImage = "";
 // The list whose grid was drawn last.
 let gridOf: string | undefined;
+let stopLayout: (() => void) | undefined;
 // Whether the image metadata list in the details sidebar is expanded.
 let detailsInfoOpen = false;
 
@@ -463,6 +465,8 @@ function renderPanes() {
   ]);
   if (key === shown) return;
   shown = key;
+  stopLayout?.();
+  stopLayout = undefined;
 
   const image = selection?.kind === "image" ? selection.image : undefined;
   details.hidden = !image;
@@ -597,6 +601,7 @@ function showGrid(head: HTMLElement, images: Image[], open: (image: Image) => vo
   const top = gridOf === listID() && content.querySelector(".grid") ? content.scrollTop : 0;
   gridOf = listID();
   content.replaceChildren(head, ...above, status, grid);
+  stopLayout = layoutGallery(grid, toolbar.zoom);
   selecting.update();
   markTags();
   content.scrollTop = top;
